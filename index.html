@@ -22,6 +22,8 @@ a{color:var(--gold)}
 .chk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}.chk input{width:auto;margin:0 0 0 4px}
 .bar{display:block;height:5px;background:var(--line);margin-top:3px;max-width:160px}.bar i{display:block;height:100%}
 .row a{color:inherit;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,.hits button{width:auto;margin:6px 0 0;padding:5px 12px}
+.hits button{display:block;width:100%;text-align:start}
 </style>
 </head>
 <body>
@@ -31,10 +33,8 @@ a{color:var(--gold)}
 <a href="https://app.warera.io" target="_blank" rel="noopener">فتح لعبة WarEra</a>
 <details><summary>كيف أستعمله؟</summary><p>اختر العراق أو أي دولة واضغط «فحص». التوكن اختياري ولا يحفظه الموقع، ولا ترسله لأي شخص.<br>لوتر: 40% أو أكثر من النقاط في الحظ. حربي: 60% أو أكثر في الحرب. اقتصادي: 60% أو أكثر في الاقتصاد. هايبرد: بينهما.<br>تغيّر الرانك يُحسب من زياراتك السابقة على هذا الجهاز فقط.</p></details>
 <input id="key" type="password" placeholder="توكن wae_ (اختياري)">
-<small>اختر دولة أو أكثر</small>
-<select id="country" multiple size="6"></select>
-<small>أو تحالف (يضيف دوله)</small>
-<select id="ally" multiple size="4"></select>
+<select id="country" multiple hidden></select>
+<select id="ally" multiple hidden></select>
 <button id="go">فحص الدول المختارة</button>
 <p id="status" role="status"></p>
 <nav><button data-t="stats" aria-selected="true">التصنيف</button><button data-t="list">البحث</button><button data-t="fame">لوحة الشرف</button><button data-t="player">لاعب</button><button data-t="reset">ريستارت</button></nav>
@@ -279,6 +279,19 @@ $("share").onclick=async()=>{
 const theme=t=>{document.documentElement.dataset.theme=t;save("theme",t)};
 theme(load("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
 $("theme").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+function picker(id,hint){
+  const sel=$(id),input=el("input"),hits=el("div",null,"hits"),chips=el("div",null,"chips");
+  input.type="search";input.placeholder=hint;sel.before(input,hits,chips);
+  const draw=()=>{
+    const q=input.value.trim().toLowerCase(),all=[...sel.options].filter(o=>o.value);
+    const button=(o,text,on)=>{const b=el("button",text);b.type="button";b.onclick=()=>{o.selected=on;input.value="";draw()};return b};
+    hits.replaceChildren(...(q?all.filter(o=>!o.selected&&o.text.toLowerCase().includes(q)).slice(0,6).map(o=>button(o,o.text,true)):[]));
+    chips.replaceChildren(...all.filter(o=>o.selected).map(o=>button(o,o.text+" ✕",false)));
+  };
+  input.oninput=draw;new MutationObserver(draw).observe(sel,{childList:true});
+}
+picker("country","ابحث عن دولة بالإنجليزي، مثل Iraq");
+picker("ally","أو ابحث عن تحالف (يضيف دوله)");
 countries();
 </script>
 </body>
