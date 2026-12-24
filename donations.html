@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متبرعو العراق | 7ayawi</title>
+<style>
+:root{--bg:#f3f6f3;--card:#fff;--ink:#14221a;--mute:#5d6f64;--green:#007a3d;--red:#ce1126;--line:#d8e2da;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#17261d;--ink:#e8f1eb;--mute:#97ab9f;--green:#2fbf71;--red:#ff5a68;--line:#28402f;color-scheme:dark}}
+body{margin:0 auto;max-width:640px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+h1{font-size:1.5rem;margin:0;border-bottom:4px solid var(--red);padding-bottom:8px}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{background:var(--green);color:var(--bg);font-weight:700;border:0}
+p{color:var(--mute)}
+ol{list-style:none;padding:0;counter-reset:r}
+li{counter-increment:r;display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+li::before{content:counter(r);min-width:2ch;font-weight:700;color:var(--mute)}
+li:nth-child(-n+5)::before{color:var(--green)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{display:block;color:var(--mute)}
+</style>
+</head>
+<body>
+<h1>🇮🇶 ترتيب المتبرعين للعراق</h1>
+<input id="key" type="password" placeholder="مفتاح API من إعدادات اللعبة" autocomplete="off">
+<select id="week"><option value="0">هذا الأسبوع (من السبت)</option><option value="1">الأسبوع الماضي</option></select>
+<button id="go">اعرض الترتيب</button>
+<p id="msg">المفتاح يبقى محفوظ بمتصفحك فقط.</p>
+<ol id="list"></ol>
+<button id="copy" hidden>انسخ إعلان أفضل 5</button>
+<script>
+const API='https://api2.warera.io/trpc/', $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+let top5='';
+try{$('key').value=localStorage.getItem('weKey')||''}catch(e){}
+async function call(name,input,tries=0){
+  const h={'Content-Type':'application/json'}, k=$('key').value.trim();
+  if(k)h['X-API-Key']=k;
+  const r=await fetch(API+name,{method:'POST',headers:h,body:JSON.stringify(input)});
+  if(r.status===429&&tries<4){$('msg').textContent='ضغط على السيرفر، ننتظر شوية…';await wait(15000);return call(name,input,tries+1)}
+  if(!r.ok)throw new Error(r.status===401?'المفتاح غير صحيح':'خطأ من اللعبة: '+r.status);
+  return (await r.json()).result.data;
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true;$('copy').hidden=true;$('list').textContent='';
+  try{
+    try{localStorage.setItem('weKey',$('key').value.trim())}catch(e){}
+    const back=+$('week').value, start=new Date();
+    start.setHours(0,0,0,0);
+    start.setDate(start.getDate()-(start.getDay()+1)%7-7*back);
+    const end=new Date(start);end.setDate(end.getDate()+7);
+    $('msg').textContent='نجمع التبرعات…';
+    const iraq=(await call('country.getAllCountries',{})).find(c=>c.name==='Iraq');
+    const sum={};let cursor,pages=0,done=false;
+    do{
+      const d=await call('transaction.getPaginatedTransactions',{countryId:iraq._id,transactionType:'donation',limit:100,...(cursor&&{cursor})});
+      for(const t of d.items){
+        const at=new Date(t.createdAt);
+        if(at<start){done=true;continue}
+        // المستلم هو العراق، والمتبرع هو buyerId
+        if(at>=end||t.sellerCountryId!==iraq._id||!t.buyerId)continue;
+        const u=sum[t.buyerId]??={id:t.buyerId,total:0,n:0,days:new Set()};
+        u.total+=t.money||0;u.n++;u.days.add(at.toDateString());
+      }
+      cursor=d.nextCursor;pages++;
+      $('msg').textContent='نجمع التبرعات… صفحة '+pages;
+    }while(cursor&&!done&&pages<300);
+    const all=Object.values(sum).sort((a,b)=>b.total-a.total), rows=[];
+    for(const [i,u] of all.entries()){
+      const li=document.createElement('li'),box=document.createElement('div'),amount=document.createElement('b');
+      box.textContent=u.id;amount.textContent=+u.total.toFixed(2)+' 🪙';
+      li.append(box,amount);$('list').append(li);rows.push([u,box]);
+    }
+    const total=all.reduce((s,u)=>s+u.total,0);
+    for(const [i,[u,box]] of rows.entries()){
+      let name=u.id,level='';
+      try{const p=await call('user.getUserLite',{userId:u.id});name=p.username;level='لفل '+(p.leveling?.level??'؟')+'، '}catch(e){}
+      box.textContent=name;
+      const s=document.createElement('small');s.textContent=level+'تبرع بـ'+u.days.size+' أيام، '+u.n+' مرة';box.append(s);
+      u.name=name;
+      $('msg').textContent='نجيب الأسماء '+(i+1)+' / '+rows.length;
+    }
+    top5='🇮🇶 أفضل 5 متبرعين للعراق\n'+all.slice(0,5).map((u,i)=>(i+1)+'. '+u.name+' : '+(+u.total.toFixed(2))+' 🪙').join('\n')+'\nشكراً لكل من دعم العراق!';
+    $('msg').textContent=all.length?all.length+' متبرع، المجموع '+(+total.toFixed(2))+' 🪙'+(cursor&&!done?' (القائمة ناقصة)':''):'ماكو تبرعات بهذا الأسبوع.';
+    $('copy').hidden=!all.length;
+  }catch(e){$('msg').textContent='ما اكتمل الجلب: '+e.message}
+  $('go').disabled=false;
+};
+$('copy').onclick=()=>navigator.clipboard.writeText(top5).then(()=>$('msg').textContent='انتسخ الإعلان',()=>$('msg').textContent=top5);
+</script>
+</body>
+</html>
