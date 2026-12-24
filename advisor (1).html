@@ -1,0 +1,100 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>7ayawi مستشار</title>
+<style>body{margin:auto;max-width:640px;padding:12px;background:#000;color:#eee;font:15px/1.6 system-ui}input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:9px;margin-top:6px;background:#121212;color:#eee;border:1px solid #333;border-radius:8px}h2{color:#e3b84c;font-size:1.1rem}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #333;padding:5px;text-align:center;font-size:13px}.g{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}a{color:#e3b84c}.lv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0}.lv+.lv{border-top:2px solid #e3b84c}.pc{width:96px;text-align:center;border:2px solid #e3b84c;border-radius:12px;padding:8px 4px;background:#121212;text-decoration:none}.pc img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid;background:#222}.pc b,.pc small{display:block;overflow-wrap:anywhere;font-size:12px}.pc small{color:#e3b84c}</style></head><body>
+<a href="./">← الموقع الرئيسي</a>
+<input id="key" type="password" placeholder="توكن wae_ (اختياري، لا ينحفظ)">
+<h2>مستشار الريستارت</h2>
+<input id="who" placeholder="اسم اللاعب">
+<select id="type"><option value="war">حربي</option><option value="eco">اقتصادي</option><option value="hyb">هايبرد</option><option value="loot">لوتر</option></select>
+<input id="bounty" type="number" placeholder="الباونتي: ذهب لكل مليون دمج (مثلاً 50)">
+<div class="g">
+<label>هجوم السلاح<input id="wAtk" type="number" value="37"></label><label>كرت السلاح<input id="wCrit" type="number" value="4"></label>
+<label>ضرر الخوذة<input id="helmet" type="number" value="0"></label><label>دقة القفاز<input id="gloves" type="number" value="0"></label>
+<label>درع<input id="armor" type="number" value="23"></label><label>مراوغة<input id="boots" type="number" value="23"></label>
+<label>بونص الرتبة %<input id="rank" type="number" value="60"></label><label>بونص الحرب %<input id="bonus" type="number" value="85"></label></div>
+<label><input id="pill" type="checkbox" style="width:auto"> حبة</label>
+<button id="advise">اقترح</button><div id="a"></div>
+<h2>ربح التصنيع</h2><button id="made">احسب من السوق</button><div id="m"></div>
+<h2>مراقب اللعبة</h2><button id="bat">المعارك</button><button id="gov">حكومة العراق</button><button id="news">آخر الأخبار</button><div id="w"></div>
+<script>
+const $=id=>document.getElementById(id);
+async function call(n,i){const k=$("key").value.trim(),r=await fetch("https://api2.warera.io/trpc/"+n+(i?"?input="+encodeURIComponent(JSON.stringify(i)):""),{headers:k?{"X-API-Key":k}:{}});if(!r.ok)throw new Error(n+": خطأ "+r.status);return (await r.json()).result.data}
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const table=rows=>{const t=el("table");rows.forEach((r,i)=>{const tr=el("tr");r.forEach(x=>tr.append(el(i?"td":"th",x)));t.append(tr)});return t};
+const f=n=>Number(n||0).toLocaleString("en",{maximumFractionDigits:2});
+const run=(btn,box,fn)=>$(btn).onclick=async()=>{$(btn).disabled=true;$(box).textContent="جارٍ…";try{const out=await fn();$(box).replaceChildren(...out)}catch(e){$(box).textContent=e.message}$(btn).disabled=false};
+const BASE={attack:[100,25],precision:[50,5],criticalChance:[10,5],criticalDamages:[100,20],armor:[0,6],dodge:[0,4],health:[100,10],hunger:[4,1],lootChance:[5,2],energy:[100,10],production:[30,3],companies:[2,1]};
+const NAME={attack:"الهجوم",precision:"الدقة",criticalChance:"فرصة الحرجة",criticalDamages:"ضرر الحرجة",armor:"الدرع",dodge:"المراوغة",health:"الصحة",hunger:"الجوع",lootChance:"الحظ",energy:"الطاقة",production:"الإنتاج",companies:"الشركات"};
+const stat=(l,k)=>BASE[k][0]+BASE[k][1]*(l[k]||0),spent=l=>Object.values(l).reduce((t,x)=>t+x*(x+1)/2,0);
+const FOOD={bread:["خبز",10],steak:["ستيك",15],cookedFish:["سمك",20]},AMMO={none:["بدون",0],lightAmmo:["خفيف",10],ammo:["عادي",20],heavyAmmo:["ثقيل",40]};
+function fight(l,o,food,ammo,P){
+  let atk=stat(l,"attack")+o.wAtk,pr=stat(l,"precision")+o.gloves;if(pr>100){atk+=(pr-100)*4;pr=100}
+  atk*=(1+AMMO[ammo][1]/100)*(o.pill?1.6:1)*(1+o.rank/100)*(1+o.bonus/100);
+  const p=pr/100,c=Math.min(100,stat(l,"criticalChance")+o.wCrit)/100,cd=(stat(l,"criticalDamages")+o.helmet)/100,a=stat(l,"armor")+o.armor,d=stat(l,"dodge")+o.boots;
+  const hp=stat(l,"health"),meals=stat(l,"hunger")*1.8,hit=10*(1-a/(a+40))*(1-d/(d+40)),hits=(hp*1.8+meals*hp*FOOD[food][1]/100)/hit;
+  return{dmg:atk*(p*(1+c*cd)+(1-p)*.5)*hits,cost:meals*(P[food]||0)+(ammo==="none"?0:hits*(P[ammo]||0))+(o.pill?P.cocain||0:0)};
+}
+function greedy(keys,pts,score,start){const l={...start};for(;;){let best,gain=0;const now=score(l);for(const k of keys){const x=l[k]||0;if(x>=10||spent(l)+x+1>pts)continue;const g=(score({...l,[k]:x+1})-now)/(x+1);if(g>gain){gain=g;best=k}}if(!best)return l;l[best]=(l[best]||0)+1}}
+run("advise","a",async()=>{
+  const q=$("who").value.trim().toLowerCase();if(!q)throw new Error("اكتب اسم اللاعب");
+  const ids=((await call("search.searchAnything",{searchText:q})).userIds||[]).slice(0,5);
+  const users=await Promise.all(ids.map(userId=>call("user.getUserById",{userId})));
+  const u=users.find(x=>x.username.toLowerCase()===q);if(!u)throw new Error("ما لكيت الاسم، اكتبه مثل ما هو باللعبة. القريب: "+users.map(x=>x.username).join("، "));
+  const points=spent(Object.fromEntries(Object.entries(u.skills||{}).map(([k,v])=>[k,v.level||0])));
+  const P=await call("itemTrading.getPrices",{}),o={pill:$("pill").checked};
+  for(const k of ["wAtk","wCrit","helmet","gloves","armor","boots","rank","bonus"])o[k]=+$(k).value||0;
+  const war=(n,s={})=>greedy(["attack","precision","criticalChance","criticalDamages","armor","dodge","health","hunger"],n,l=>fight(l,o,"cookedFish","none",P).dmg,s);
+  const eco=(n,s={})=>greedy(["companies"],n,l=>l.companies||0,greedy(["energy","production"],n,l=>stat(l,"energy")*stat(l,"production"),s));
+  const t=$("type").value;let lv;
+  if(t==="war")lv=war(points);else if(t==="eco")lv=eco(points);else if(t==="hyb")lv=eco(points,war(Math.floor(points/2)));
+  else{let x=0;while(x<10&&spent({lootChance:x+1})<=points*.4)x++;lv=war(points,{lootChance:x})}
+  const out=[el("h2",`${u.username}: ${points} نقطة`),table([["المهارة","المستوى"],...Object.entries(lv).filter(x=>x[1]).map(([k,v])=>[NAME[k],v])])];
+  if(t!=="eco"){
+    const rate=+$("bounty").value||0,c=[];
+    for(const a in FOOD)for(const b in AMMO){const r=fight(lv,o,a,b,P);c.push([FOOD[a][0]+" + "+AMMO[b][0],r.dmg,r.cost,r.dmg/1e6*rate-r.cost])}
+    const show=(title,list)=>out.push(el("h2",title),table([["التجهيز","دمج 8 ساعات","كلفة",rate?"الصافي":"كلفة/مليون"],...list.slice(0,3).map(x=>[x[0],f(x[1]),f(x[2]),f(rate?x[3]:x[2]/x[1]*1e6)])]));
+    show("أعلى دمج",[...c].sort((a,b)=>b[1]-a[1]));
+    show(rate?"أعلى صافي ربح":"أوفر تجهيز",[...c].sort((a,b)=>rate?b[3]-a[3]:a[2]/a[1]-b[2]/b[1]));
+    out.push(el("p","تقدير: ما يشمل استهلاك السلاح والدرع."));
+  }
+  return out;
+});
+run("made","m",async()=>{
+  const [P,cfg]=await Promise.all([call("itemTrading.getPrices",{}),call("gameConfig.getGameConfig",{})]);
+  const rows=[];
+  for(const [code,it] of Object.entries(cfg.items||{})){
+    const need=Object.entries(it.productionNeeds||{}),pp=it.productionPoints;
+    if(!pp||!P[code]||need.some(([k])=>!P[k]))continue;
+    const cost=need.reduce((t,[k,n])=>t+n*P[k],0);rows.push([code,P[code],cost,P[code]-cost,(P[code]-cost)/pp]);
+  }
+  if(!rows.length)throw new Error("شكل بيانات المنتجات غير متوقع: "+Object.keys(cfg).join(", "));
+  return [table([["المنتج","السعر","المواد","الربح","ربح/نقطة"],...rows.sort((a,b)=>b[4]-a[4]).map(r=>[r[0],...r.slice(1).map(f)])])];
+});
+const names=async()=>Object.fromEntries((await call("country.getAllCountries",{})).map(c=>[c._id,c.name]));
+run("bat","w",async()=>{const [d,n]=await Promise.all([call("battle.getBattles",{isActive:true,limit:20}),names()]);const s=x=>n[x?.country]||"?";return [table([["المهاجم","المدافع","الرابط"],...(d.items||d).map(b=>[s(b.attacker),s(b.defender),"app.warera.io/battle/"+b._id])])]});
+const ROLE={president:["الرئيس","#e3b84c"],vicePresident:["نائب الرئيس","#b07cf5"],minOfDefense:["وزير الدفاع","#4ea1ff"],minOfEconomy:["وزير الاقتصاد","#4ea1ff"],minOfForeignAffairs:["وزير الخارجية","#4ea1ff"],congressMembers:["عضو كونغرس","#55c088"]};
+run("gov","w",async()=>{
+  const n=await names(),id=Object.keys(n).find(k=>n[k]==="Iraq"),g=await call("government.getByCountryId",{countryId:id});
+  const order=Object.keys(ROLE),levels=[[],[],[],[]];
+  for(const [role,v] of Object.entries(g)){
+    if(["_id","country","__v","createdAt","updatedAt"].includes(role))continue;
+    for(const userId of (Array.isArray(v)?v:[v]).filter(x=>typeof x==="string"&&/^[a-f0-9]{24}$/i.test(x))){
+      const [title,color]=ROLE[role]||[role,"#4ea1ff"];
+      levels[role==="president"?0:role==="vicePresident"?1:role==="congressMembers"?3:2].push({userId,title,color});
+    }
+  }
+  const out=[];
+  for(const level of levels){
+    if(!level.length)continue;
+    const row=el("div");row.className="lv";
+    for(const m of level){
+      const u=await call("user.getUserLite",{userId:m.userId}).catch(()=>null);
+      const card=el("a"),img=el("img"),name=el("b",u?.username||"؟");card.className="pc";card.href="https://app.warera.io/user/"+m.userId;
+      img.alt="";if(u?.avatarUrl)img.src=u.avatarUrl;img.style.borderColor=name.style.color=m.color;
+      card.append(img,name,el("small",m.title));row.append(card);
+    }
+    out.push(row);
+  }
+  return out;
+});
+run("news","w",async()=>{const d=await call("article.getArticlesPaginated",{type:"last",limit:10});return (d.items||d).map(a=>{const l=el("a",a.title);l.href="https://app.warera.io/article/"+a._id;const p=el("p");p.append(l);return p})});
+</script></body></html>
