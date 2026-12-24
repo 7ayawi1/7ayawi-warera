@@ -776,3 +776,34 @@ dock.addEventListener("click",e=>{
 });
 }
 </script>
+<script>
+[...document.body.childNodes].forEach(n=>{if(n.nodeType===3&&/\.txt/.test(n.nodeValue))n.remove()});
+showPlayer=function(p){
+  const key="wr:"+p.id,now=Date.now();let hist=load(key)||[];
+  if(!hist.length||now-hist[hist.length-1].t>DAY*.9){hist=[...hist,{t:now,r:p.r}].slice(-120);save(key,hist)}
+  const shown={weeklyUserDamages:"ضرر الأسبوع",userDamages:"الضرر الكلي",userWealth:"الثروة",userLevel:"الخبرة",userBounty:"المكافآت",userMercenaryEarnings:"أرباح المرتزقة",userCasesOpened:"الصناديق"};
+  const img=face(p);img.style.cssText="width:96px;height:96px";
+  const reset=el("button","ريستارت سكلات");reset.onclick=()=>{planner(p);tab("reset")};
+  const sim=el("button","جرّب بالمحاكي");sim.onclick=()=>toSim(p);
+  const tabs=el("div",null,"two"),area=el("div");
+  const arrow=(d,f)=>{const s=el("small",d>0?"▲ "+f(d):d<0?"▼ "+f(-d):"ثابت");s.style.display="block";s.style.color=d>0?"var(--eco)":d<0?"var(--war)":"var(--mute)";return s};
+  const draw=days=>{
+    [...tabs.children].forEach(b=>b.style.borderColor=+b.dataset.d===days?"var(--gold)":"var(--line)");
+    const old=hist.filter(h=>now-h.t>=days*DAY-36e5).pop()||(now-hist[0]?.t>=DAY?hist[0]:null);
+    const t=el("table"),head=el("tr");head.append(el("th","التصنيف"),el("th","المركز"),el("th","القيمة"));t.append(head);
+    for(const [k,label] of Object.entries(shown)){
+      const v=p.r[k];if(v?.rank==null)continue;
+      const tr=el("tr"),rank=el("td","#"+v.rank),val=el("td",num(v.value)),o=old?.r?.[k];
+      if(o){rank.append(arrow(o.rank-v.rank,String));val.append(arrow(v.value-o.value,num))}
+      tr.append(el("td",label),rank,val);t.append(tr);
+    }
+    const span=old?Math.round((now-old.t)/DAY):0;
+    area.replaceChildren(t,el("small",!old?"التغيّر يظهر من تفتح اللاعب مرة ثانية بعد يوم.":span<days-1?"المقارنة من "+span+" يوم فقط (أقدم سجل على جهازك).":""));
+  };
+  for(const d of [7,30,90]){const b=el("button",d+" يوم");b.dataset.d=d;b.onclick=()=>draw(d);tabs.append(b)}
+  $("player").replaceChildren(img,el("h2",p.name+" ("+p.level+")، "+(TYPE[p.type]||"بلا نقاط")),
+    el("p",[p.country,p.mu,STATE[state(p)],"آخر اتصال "+date(p.seen)].filter(Boolean).join(" | ")),
+    gameLink(p,"فتح الحساب في اللعبة"),reset,sim,tabs,area);
+  draw(7);
+};
+</script>
