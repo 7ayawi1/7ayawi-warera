@@ -679,3 +679,35 @@ $("co_go").onclick=async()=>{
   $("co_go").disabled=false;
 };
 </script>
+<script>
+// 5) تحليل الشركات
+$("co_go").onclick=async()=>{
+  const out=$("co_out"),p=find($("co_who").value);
+  if(!$("key").value.trim().startsWith("wae_")){out.textContent="أدخل توكنك أولاً";return}
+  if(!p){out.textContent="اكتب اسمك كما في اللعبة، من دولة مفحوصة";return}
+  out.textContent="جارٍ التحليل…";$("co_go").disabled=true;
+  try{
+    await loadPP();
+    const ids=(await call("company.getCompanies",{userId:p.id,perPage:20})).items.map(x=>x._id||x);
+    const parts=[];let total=0,counted=0;
+    for(const companyId of ids){
+      const c=await call("company.getById",{companyId}),staff=listOf(await call("employee.getCompanyEmployees",{companyId}));
+      const gpp=PP[c.itemCode],rows=[];let sum=0,unknown="";
+      for(const w of staff){
+        const prod=w.estimate?.production??w.estimate?.productionPerHour,wage=w.wage;
+        if(prod==null||wage==null||gpp==null){unknown=JSON.stringify({gpp,wage,estimate:w.estimate}).slice(0,400);continue}
+        if(!(+prod>0)){rows.push([w.name||"—","0",num(wage),"—","تحقق باللعبة"]);unknown=JSON.stringify({disabled:w.companyDisabled,base:w.base,trained:w.trained,estimate:w.estimate}).slice(0,500);continue}
+        const day=(prod*gpp-wage)*24;sum+=day;counted++;
+        rows.push([w.name||"—",num(prod),num(wage),day.toFixed(2),day<0?"خاسر: فكّر بطرده":"أبقه"]);
+      }
+      total+=sum;
+      parts.push(el("h2",`${c.name||"—"} (${c.itemCode}): ${rows.some(r=>r[3]!=="—")?sum.toFixed(1):"—"} 🪙`));
+      if(rows.length)parts.push(grid(["العامل","إنتاج/س","أجر/س","ربح/يوم","القرار"],rows.sort((a,b)=>(+b[3]||0)-(+a[3]||0))));
+      if(!staff.length)parts.push(el("p","ماكو عمال"));
+      if(unknown)parts.push(el("p","صوّر هذا السطر وأرسله: "+unknown));
+    }
+    out.replaceChildren(el("h2","ربح العمال الإجمالي"),el("h2",`${counted?total.toFixed(1):"—"} 🪙 / 24h`),...parts);
+  }catch(e){out.textContent=why(e)}
+  $("co_go").disabled=false;
+};
+</script>
