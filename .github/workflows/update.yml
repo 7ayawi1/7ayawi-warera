@@ -26,7 +26,7 @@ jobs:
         env:
           WARERA_TOKEN: ${{ secrets.WARERA_TOKEN }}
           COUNTRIES: "Iraq,P.A.S.T.A."
-      - run: mkdir site && cp index.html data.json site/
+      - run: mkdir site && cp *.html data.json site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
