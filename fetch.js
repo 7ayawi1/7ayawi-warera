@@ -1,4 +1,3 @@
-// يعمل على GitHub Actions ويكتب data.json
 const fs = require("fs");
 const WANTED = (process.env.COUNTRIES || "Iraq").split(",").map(s => s.trim().toLowerCase());
 const KEY = process.env.WARERA_TOKEN || "";
