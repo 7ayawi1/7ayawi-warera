@@ -620,3 +620,62 @@ countries();
 </script>
 </body>
 </html>
+<script>
+// 1) الإنجليزي عند الدخول (يبقى اختيار المستخدم إذا بدّله)
+Object.assign(EN,{"توكن wae_":"wae_ token","ضع توكنك هنا. يُرسل إلى اللعبة فقط.":"Paste your token here. It is sent only to the game.","العامل":"Worker","إنتاج/س":"PP/h","أجر/س":"Wage/h","ربح/يوم":"Profit/day","القرار":"Verdict","أبقه":"Keep","خاسر: فكّر بطرده":"Losing: consider firing","اكتب اسمك في اللعبة":"Your in-game name","اسمك في اللعبة":"Your in-game name","ماكو عمال":"No workers","ربح العمال الإجمالي":"Total worker profit"});
+if(!load("lang")){lang="en";$("lang").value="en"}
+
+// 2) خانة التوكن داخل قسم الشركات
+{
+  const t=el("input");t.type="password";t.placeholder="توكن wae_";t.value=$("key").value;
+  $("co_who").before(t);
+  t.oninput=()=>$("key").value=t.value;
+  $("key").addEventListener("input",()=>t.value=$("key").value);
+  $("co").querySelector("p").textContent="ضع توكنك هنا. يُرسل إلى اللعبة فقط.";
+}
+translate();
+
+// 3) اللوتر: حظ مستوى 8 أو أكثر
+const oldClassify=classify;
+classify=s=>(s?.lootChance?.level||0)>=8?"loot":oldClassify(s);
+const oldShow=show;
+show=t=>{
+  players.forEach(p=>{if(p.lv)p.type=classify(Object.fromEntries(Object.entries(p.lv).map(([k,level])=>[k,{level}])))});
+  oldShow(t);
+};
+
+// 4) البحث لا يغيّر الإحصائيات
+const safeFind=async()=>{const list=players,n=list.length;await findPlayer();if(players===list)list.length=n};
+$("find").onclick=safeFind;
+$("q").onkeydown=e=>{if(e.key==="Enter")safeFind()};
+
+// 5) تحليل الشركات
+$("co_go").onclick=async()=>{
+  const out=$("co_out"),p=find($("co_who").value);
+  if(!$("key").value.trim().startsWith("wae_")){out.textContent="أدخل توكنك أولاً";return}
+  if(!p){out.textContent="اكتب اسمك كما في اللعبة، من دولة مفحوصة";return}
+  out.textContent="جارٍ التحليل…";$("co_go").disabled=true;
+  try{
+    await loadPP();
+    const ids=(await call("company.getCompanies",{userId:p.id,perPage:20})).items.map(x=>x._id||x);
+    const parts=[];let total=0,counted=0;
+    for(const companyId of ids){
+      const c=await call("company.getById",{companyId}),staff=listOf(await call("employee.getCompanyEmployees",{companyId}));
+      const gpp=PP[c.itemCode],rows=[];let sum=0,unknown="";
+      for(const w of staff){
+        const prod=w.estimate?.production??w.estimate?.productionPerHour,wage=w.wage;
+        if(prod==null||wage==null||gpp==null){unknown=JSON.stringify({gpp,wage,estimate:w.estimate}).slice(0,400);continue}
+        const day=(prod*gpp-wage)*24;sum+=day;counted++;
+        rows.push([w.name||"—",num(prod),num(wage),day.toFixed(2),day<0?"خاسر: فكّر بطرده":"أبقه"]);
+      }
+      total+=sum;
+      parts.push(el("h2",`${c.name||"—"} (${c.itemCode}): ${rows.length?sum.toFixed(1):"—"} 🪙`));
+      if(rows.length)parts.push(grid(["العامل","إنتاج/س","أجر/س","ربح/يوم","القرار"],rows.sort((a,b)=>b[3]-a[3])));
+      if(!staff.length)parts.push(el("p","ماكو عمال"));
+      if(unknown)parts.push(el("p","صوّر هذا السطر وأرسله: "+unknown));
+    }
+    out.replaceChildren(el("h2","ربح العمال الإجمالي"),el("h2",`${counted?total.toFixed(1):"—"} 🪙 / 24h`),...parts);
+  }catch(e){out.textContent=why(e)}
+  $("co_go").disabled=false;
+};
+</script>
