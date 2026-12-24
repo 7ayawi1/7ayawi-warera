@@ -712,3 +712,41 @@ $("co_go").onclick=async()=>{
 };
 </script>
 paste-at-end.txt
+<script>
+{
+const btn=el("button","نصائح نقل العمال"),box=el("div");
+$("co_go").after(btn,box);
+btn.onclick=async()=>{
+  const p=find($("co_who").value);
+  if(!$("key").value.trim().startsWith("wae_")||!p){box.textContent="أدخل التوكن واسمك أولاً";return}
+  btn.disabled=true;box.textContent="جارٍ التحليل…";
+  try{
+    await loadPP();
+    const ids=(await call("company.getCompanies",{userId:p.id,perPage:20})).items.map(x=>x._id||x);
+    const all=[];
+    for(const companyId of ids){
+      const c=await call("company.getById",{companyId});
+      for(const w of listOf(await call("employee.getCompanyEmployees",{companyId}))){
+        const raw=w.productionBonus,n=typeof raw==="number"?raw:+(raw?.total??raw?.value??NaN);
+        const bonus=Number.isFinite(n)?(Math.abs(n)>3?n/100:n):0;
+        const prod=+w.estimate?.production>0?+w.estimate.production:((w.base?.production||0)+(w.trained?.production||0))/4*(1+bonus);
+        all.push({w,c,off:!!w.companyDisabled,day:(prod*(PP[c.itemCode]||0)-(w.wage||0))*24});
+      }
+    }
+    const on=all.filter(x=>!x.off).sort((a,b)=>a.day-b.day),off=all.filter(x=>x.off).sort((a,b)=>b.day-a.day);
+    const moves=[];let gain=0;
+    for(let i=0;i<Math.min(on.length,off.length)&&off[i].day-on[i].day>1;i++){
+      const d=off[i].day-on[i].day;gain+=d;
+      moves.push([off[i].w.name+" ("+off[i].c.name+")",on[i].w.name+" ("+on[i].c.name+")","+"+d.toFixed(1)]);
+    }
+    const out=[el("h2",moves.length?"تبديلات مقترحة":"ما أكو تبديل يستاهل")];
+    if(moves.length)out.push(grid(["جيب","مكان","فرق/يوم"],moves),el("p","الفرق التقريبي: "+gain.toFixed(1)+" 🪙 باليوم"));
+    out.push(el("p","تقدير من الإنتاج والأجر. تأثير المميزات والاختصاص بعد النقل غير محسوب."));
+    const s=all[0]?.w;
+    if(s)out.push(el("p","لإضافة المميزات صوّر هذا السطر: "+JSON.stringify({bonus:s.productionBonus,traits:s.traits,spec:s.specializations}).slice(0,500)));
+    box.replaceChildren(...out);
+  }catch(e){box.textContent=why(e)}
+  btn.disabled=false;
+};
+}
+</script>
