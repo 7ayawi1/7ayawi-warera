@@ -750,3 +750,29 @@ btn.onclick=async()=>{
 };
 }
 </script>
+<script>
+{
+const dock=document.getElementById("dock");
+const frame=document.createElement("iframe");
+frame.title="المستشار";frame.hidden=true;
+frame.style.cssText="position:fixed;top:0;left:0;width:100%;height:calc(100% - 64px - env(safe-area-inset-bottom,0px));border:0;background:#000;z-index:4";
+document.body.append(frame);
+frame.onload=()=>{
+  const d=frame.contentDocument;
+  const back=d?.querySelector('a[href="./"]');if(back)back.remove();
+  const k=d?.getElementById("key");if(k&&!k.value)k.value=document.getElementById("key").value;
+};
+const b=document.createElement("button");
+b.style.setProperty("--c","#e3b84c");
+b.innerHTML='<svg viewBox="0 0 24 24"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z"/></svg><span>المستشار</span>';
+dock.append(b);
+dock.addEventListener("click",e=>{
+  const mine=e.target.closest("button")===b;
+  if(mine){
+    if(!frame.src)frame.src="advisor.html";
+    dock.querySelectorAll("button").forEach(x=>x.setAttribute("aria-current",x===b));
+  }
+  frame.hidden=!mine;
+});
+}
+</script>
