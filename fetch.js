@@ -5,7 +5,25 @@ const WAR = ["attack","precision","criticalChance","criticalDamages","armor","do
 const ECO = ["energy","companies","entrepreneurship","production","management"];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// البوابة (خادم طرف ثالث): تُستخدم هنا فقط، وإذا فشلت نرجع للـ API الرسمي
+const GATEWAY = "https://gateway.warerastats.io/trpc/";
+const DIRECT = /alliance\.|transaction\./; // غير مدعوم بالبوابة، أو نريده مباشر للدقة
+
+async function viaGateway(path, body) {
+  if (!KEY || DIRECT.test(path)) return null;
+  try {
+    const r = await fetch(GATEWAY + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { "X-API-Key": KEY, ...(body && { "Content-Type": "application/json" }) }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (![].concat(j).every(x => x?.result)) return null;
+    // البوابة ترجع كائن (مو مصفوفة) إذا الدفعة فيها عنصر واحد
+    return path.includes("batch=1") ? [].concat(j) : j;
+  } catch { return null; }
+}
+
 async function request(path, body) {
+  const g = await viaGateway(path, body);
+  if (g) return g;
   for (let i = 0; i < 8; i++) {
     const r = await fetch("https://api2.warera.io/trpc/" + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { ...(KEY && { "X-API-Key": KEY }), ...(body && { "Content-Type": "application/json" }) } });
     if (r.status === 429 || r.status >= 500) {
