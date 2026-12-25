@@ -1090,5 +1090,57 @@ picker("ally", "أو ابحث عن تحالف (يضيف دوله)");
 setupUI();
 countries();
 </script>
+  <script>
+(() => {
+  if (!load("lang")) { lang = "ar"; $("lang").value = "ar"; }
+  const more = { userPremiumMonths:["أشهر البريميوم","Premium months"], userPremiumGifts:["هدايا البريميوم","Premium gifts"], userGemsPurchased:["الجواهر","Gems"], userMercenaryEarnings:["أرباح المرتزقة","Mercenary earnings"], userSkinsOwned:["السكنات","Skins"], userMilestoneTiers:["الإنجازات","Milestones"], userMissionsClaimed:["المهام","Missions"], userWelcomeGifts:["هدايا الترحيب","Welcome gifts"] };
+  for (const [k, [ar, en]] of Object.entries(more)) { RANK[k] = ar; EN[ar] = en; }
+  Object.assign(EN, { "المستشار":"Advisor", "العمليات":"War room", "تم.":"Done.", "النوع":"Type" });
+  new MutationObserver(translate).observe(document.body, { childList:true, subtree:true });
+
+  for (const id of ["c_a", "c_b", "co_who"]) {
+    const input = $(id), box = el("div", null, "hits");
+    input.removeAttribute("list"); input.after(box);
+    input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      const hits = q ? players.filter(p => p.name.toLowerCase().includes(q) && p.name.toLowerCase() !== q)
+        .sort((a, b) => b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q) || b.level - a.level).slice(0, 6) : [];
+      box.replaceChildren(...hits.map(p => {
+        const b = el("button", `${p.name} (${p.level})`); b.type = "button";
+        b.onclick = () => { input.value = p.name; box.replaceChildren(); compareTwo(); };
+        return b;
+      }));
+    });
+  }
+
+  new MutationObserver(() => {
+    for (const td of $("pp_out").querySelectorAll("tr td:first-child")) {
+      if (td.dataset.img) continue;
+      td.dataset.img = 1;
+      const i = el("img"); i.alt = ""; i.style.cssText = "width:28px;height:28px;vertical-align:middle;margin-inline-end:6px;background:none";
+      i.onerror = () => i.remove();
+      i.src = "https://app.warera.io/images/items/" + td.textContent + ".png";
+      td.prepend(i);
+    }
+  }).observe($("pp_out"), { childList:true, subtree:true });
+
+  const dock = $("dock"), frame = $("advisor_frame");
+  if (dock && frame) {
+    const adv = dock.lastElementChild, war = adv.cloneNode(true);
+    war.querySelector("span").textContent = "العمليات";
+    war.querySelector("svg").innerHTML = ICON.war;
+    war.style.setProperty("--c", "#ee6c60");
+    const open = (btn, page) => () => {
+      if (frame.getAttribute("src") !== page) frame.src = page;
+      frame.hidden = false;
+      dock.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", x === btn));
+    };
+    adv.onclick = open(adv, "advisor.html");
+    war.onclick = open(war, "war.html");
+    dock.append(war);
+  }
+  translate();
+})();
+                 </script>
 </body>
 </html>
