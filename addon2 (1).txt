@@ -1,0 +1,23 @@
+<script>
+(() => {
+  const css = el("style", "h1{background:linear-gradient(90deg,#e3b84c,#ee6c60);-webkit-background-clip:text;color:transparent}section:not([hidden]){animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(8px)}}button,select,input{border-radius:12px}button:active{transform:scale(.97)}.row{background:var(--card);margin-top:6px;padding:10px}.vs{display:flex;justify-content:space-around;align-items:center;text-align:center;margin-top:10px}.vs img{width:76px;height:76px;border:3px solid var(--gold)}.vr{background:var(--card);border-radius:12px;padding:8px 10px;margin-top:6px;text-align:center}.vr div{display:flex;justify-content:space-between}.vr i{display:block;height:6px;border-radius:3px}");
+  document.head.append(css);
+  compareTwo = () => {
+    const a = find($("c_a").value), b = find($("c_b").value), out = $("c_out");
+    if (!a || !b) return out.replaceChildren();
+    const head = el("div", null, "vs");
+    for (const p of [a, b]) { const d = el("div"); d.append(face(p), el("h2", p.name), el("small", `${TYPE[p.type] || "-"} · ${p.level}`)); head.append(d); }
+    const keys = ["weeklyUserDamages","userDamages","userWealth","userLevel","userCasesOpened","userBounty","userTerrain","userReferrals"];
+    out.replaceChildren(head, ...keys.map(k => {
+      const x = a.r[k]?.value || 0, y = b.r[k]?.value || 0, row = el("div", null, "vr"), nums = el("div"), bar = el("div");
+      nums.append(el("b", num(x), x > y ? "eco" : ""), el("small", RANK[k]), el("b", num(y), y > x ? "eco" : ""));
+      for (const [v, c] of [[x, "#35b8c9"], [y, "#ee6c60"]]) { const i = el("i"); i.style.cssText = `width:${x + y ? v / (x + y) * 100 : 50}%;background:${c}`; bar.append(i); }
+      row.append(nums, bar); return row;
+    }));
+  };
+  $("c_a").addEventListener("input", compareTwo); $("c_b").addEventListener("input", compareTwo);
+  $("c_a").oninput = $("c_b").oninput = null;
+  const frame = $("advisor_frame");
+  frame?.addEventListener("load", () => { for (const id of ["bat", "gov"]) if (frame.getAttribute("src") === "advisor.html") frame.contentDocument.getElementById(id)?.setAttribute("hidden", ""); });
+})();
+</script>
