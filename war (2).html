@@ -1,0 +1,117 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>غرفة العمليات</title>
+<style>body{margin:auto;max-width:640px;padding:12px;background:#000;color:#eee;font:15px/1.6 system-ui}select,input,button{font:inherit;width:100%;box-sizing:border-box;padding:9px;margin-top:6px;background:#121212;color:#eee;border:1px solid #333;border-radius:8px}h2{color:#e3b84c;font-size:1.05rem}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #333;padding:5px;text-align:center}a{color:#e3b84c}small{color:#999}.c{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:8px}.c input{width:auto}.r{display:flex;gap:8px;align-items:center;border-bottom:1px solid #333;padding:8px 0}.r img{width:40px;height:40px;border-radius:50%}.r span{flex:1}.b{height:5px;background:#333}.b i{display:block;height:100%}.card{background:#121212;border-radius:10px;padding:10px;margin-top:8px}h2{background:linear-gradient(90deg,#3a2c0a,transparent);border-right:4px solid #e3b84c;padding:6px 10px;border-radius:8px}
+.card{border:1px solid #2c2c2c;animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+button{background:linear-gradient(#1d1d1d,#101010);border-color:#4a3b14}button:active{transform:scale(.98)}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g label{font-size:12px}.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;text-align:center}.big div{background:#121212;border-radius:10px;padding:8px}.big b{display:block;font-size:1.25rem}
+.gv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gv a{width:92px;text-align:center;background:#121212;border:2px solid #e3b84c;border-radius:12px;padding:8px 4px;text-decoration:none;font-size:12px;overflow-wrap:anywhere}.gv img{width:54px;height:54px;border-radius:50%;display:block;margin:auto}</style></head><body>
+<a href="advisor.html">← المستشار</a>
+<label>بونص المعركة المتوقع %<input id="bonus" type="number" value="40"></label>
+<h2>🎯 حاسبة الدمج والخسارة</h2><input id="who" list="ns" placeholder="اسم اللاعب (من الدول المحفوظة)"><datalist id="ns"></datalist><div class="g"><label>هجوم السلاح<input id="wa" type="number" value="124"></label><label>سعرها<input id="wap" type="number" value="54.3"></label><label class="c"><span><input id="waon" type="checkbox" checked>لابسها</span></label><label>ضرر الخوذة<input id="he" type="number" value="102"></label><label>سعرها<input id="hep" type="number" value="125"></label><label class="c"><span><input id="heon" type="checkbox" checked>لابسها</span></label><label>درع الصدر<input id="ch" type="number" value="24"></label><label>سعرها<input id="chp" type="number" value="52.8"></label><label class="c"><span><input id="chon" type="checkbox" checked>لابسها</span></label><label>درع البنطلون<input id="pa" type="number" value="24"></label><label>سعرها<input id="pap" type="number" value="46.7"></label><label class="c"><span><input id="paon" type="checkbox" checked>لابسها</span></label><label>مراوغة الحذاء<input id="bo" type="number" value="38"></label><label>سعرها<input id="bop" type="number" value="199"></label><label class="c"><span><input id="boon" type="checkbox" checked>لابسها</span></label><label>دقة القفاز<input id="gl" type="number" value="38"></label><label>سعرها<input id="glp" type="number" value="174"></label><label class="c"><span><input id="glon" type="checkbox" checked>لابسها</span></label><label>كرت السلاح<input id="wc" type="number" value="16"></label><label>بونص المعركة %<input id="bb" type="number" value="70"></label><label>الرتبة %<input id="rk" type="number" value="60.5"></label><label>عائد/100 ضربة<input id="rv" type="number" value="220"></label></div><input id="firm" type="number" placeholder="ربح شركاتك باليوم 🪙 (من قسم الشركات)"><button id="calc">احسب وأوجد أقل خسارة</button><div id="cr"></div>
+<h2>قوة التحالف</h2><select id="by"><option value="country">حسب الدولة</option><option value="mu">حسب الوحدة العسكرية</option></select><div id="power">جارٍ التحميل…</div>
+<h2>جاهزون للقتال</h2><div class="c" id="f"></div><div id="ready"></div>
+<h2>معارك العراق وحلفائه</h2><button id="bat">اعرض المعارك</button><div id="battles"></div>
+<h2>استخبارات العدو</h2><select id="enemy"></select><button id="spy">حلّل</button><div id="intel"></div>
+<h2>حكومة العراق</h2><button id="gov">اعرض</button><div id="govt"></div>
+<script>
+const $=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const f=n=>Number(n||0).toLocaleString("en",{notation:"compact",maximumFractionDigits:1});
+const table=rows=>{const t=el("table");rows.forEach((r,i)=>{const tr=el("tr");r.forEach(x=>tr.append(el(i?"td":"th",x)));t.append(tr)});return t};
+async function req(path){let k="";try{k=parent.document.getElementById("key").value.trim()}catch(e){}
+  for(let i=0;i<5;i++){const r=await fetch("https://api2.warera.io/trpc/"+path,{headers:k.startsWith("wae_")?{"X-API-Key":k}:{}});
+    if(r.status===429){await new Promise(s=>setTimeout(s,20000));continue}
+    const j=await r.json();if(!r.ok&&!Array.isArray(j))throw new Error("خطأ من اللعبة "+r.status);return j}
+  throw new Error("حد الطلبات، حاول بعد دقيقة")}
+const call=async(n,i={})=>(await req(n+"?input="+encodeURIComponent(JSON.stringify(i)))).result.data;
+let D,all=[],ally=[],iraq;
+const state=p=>Date.parse(p.buffs?.buffEndAt)>Date.now()?"pill":Date.parse(p.buffs?.debuffEndAt)>Date.now()?"debuff":"none";
+// تقدير الدمج: سلاح بنفسجي 124، رتبة 60%، درع 24+24، حذاء 38، سمك
+function dmg(p,full){const L=p.lv,l=k=>L[k]||0,s=state(p);
+  const atk=(100+25*l("attack")+124)*1.605*(s==="pill"?1.6:s==="debuff"?.4:1)*(1+(+$("bonus").value||0)/100);
+  const pr=Math.min(100,50+5*l("precision"))/100,cr=(14+5*l("criticalChance"))/100,cd=(100+20*l("criticalDamages"))/100;
+  const a=6*l("armor")+48,d=4*l("dodge")+38,cost=10*(1-a/(a+40))*(1-d/(d+40)),max=100+10*l("health");
+  const hp=full?max*3.4:p.hp[0],food=full?(4+l("hunger"))*3.4:Math.floor(p.hg[0]);
+  return atk*(pr*(1+cr*cd)+(1-pr)*.5)*(hp+food*max*.2)/cost}
+const sum=(a,fn)=>a.reduce((t,p)=>t+fn(p),0);
+const stats=(name,m)=>{const w=m.filter(p=>p.type==="war"||p.type==="loot");return[name,w.length,m.filter(p=>state(p)==="pill").length,m.filter(p=>state(p)==="debuff").length,f(sum(w,p=>dmg(p))),f(sum(w,p=>dmg(p,true))),f(sum(m,p=>p.r.weeklyUserDamages?.value||0)/7)]};
+const HEAD=["","حربي","مكبسل","ديبف","متبقي الآن","قدرة اليوم","معدل الأسبوع/يوم"];
+function power(){const k=$("by").value,g={};for(const p of ally){const n=p[k]||"بلا وحدة";(g[n]??=[]).push(p)}
+  $("power").replaceChildren(table([HEAD,stats("التحالف",ally),...Object.entries(g).sort((a,b)=>b[1].length-a[1].length).slice(0,25).map(x=>stats(...x))]),el("small",`بيانات ${new Date(D.t).toLocaleString("ar-IQ")}. الأرقام تقدير من المهارات، لا من سلاح كل لاعب.`))}
+const TAGS={pill:"💊 مكبسل",none:"بدون حبة",debuff:"ديبف",war:"حربي",eco:"ايكو",hyb:"هايبرد",loot:"لوتر"},on=new Set(["pill","none","war","loot"]);
+for(const [k,t] of Object.entries(TAGS)){const l=el("label"),i=el("input");i.type="checkbox";i.checked=on.has(k);i.onchange=()=>{on[i.checked?"add":"delete"](k);ready()};l.append(i,t);$("f").append(l)}
+function ready(){const list=ally.filter(p=>p.country==="Iraq"&&on.has(state(p))&&on.has(p.type)&&p.hp[0]>0).map(p=>[p,dmg(p)]).sort((a,b)=>b[1]-a[1]);
+  $("ready").replaceChildren(el("small",`${list.length} عراقي، مجموع المتبقي ${f(sum(list,x=>x[1]))}`),...list.slice(0,40).map(([p,v])=>{
+    const r=el("div");r.className="r";const img=el("img"),s=el("span"),a=el("a",`${p.name} (${p.level}) ${state(p)==="pill"?"💊":""}`);img.alt="";if(p.img)img.src=p.img;a.href="https://app.warera.io/user/"+p.id;a.target="_blank";s.append(a);
+    for(const [ic,[c,m],col] of [["❤️",p.hp,"#ee6c60"],["🍖",p.hg,"#55c088"]]){const b=el("div"),i=el("i");b.className="b";i.style.cssText=`width:${m?Math.min(100,c/m*100):0}%;background:${col}`;b.append(i);s.append(el("small",` ${ic} ${Math.round(c)}/${m} `),b)}
+    r.append(img,s,el("b",f(v)));return r}))}
+const run=(btn,box,fn)=>$(btn).onclick=async()=>{$(btn).disabled=true;$(box).textContent="جارٍ…";try{$(box).replaceChildren(...await fn())}catch(e){$(box).textContent=e.message}$(btn).disabled=false};
+const PR={lightAmmo:[10,.207],ammo:[20,.826],heavyAmmo:[40,3.09],none:[0,0]},AN={lightAmmo:"خفيف",ammo:"عادي",heavyAmmo:"ثقيل",none:"بدون"},SL={wa:"سلاح",he:"خوذة",ch:"صدر",pa:"بنطلون",bo:"حذاء",gl:"قفاز"};
+let FISH=8.34,PILL=34.1;
+function sim(L,use,am,pill){const l=k=>L[k]||0,v=id=>+$(id).value||0,g=k=>use[k]?v(k):0;
+  let pr=50+5*l("precision")+g("gl"),atk=100+25*l("attack")+g("wa");if(pr>100){atk+=(pr-100)*4;pr=100}
+  atk*=(1+PR[am][0]/100)*(pill?1.6:1)*(1+v("rk")/100)*(1+v("bb")/100);
+  const p=pr/100,c=Math.min(100,10+5*l("criticalChance")+(use.wa?v("wc"):0))/100,cd=(100+20*l("criticalDamages")+g("he"))/100,a=6*l("armor")+g("ch")+g("pa"),d=4*l("dodge")+g("bo"),dg=d/(d+40);
+  const hit=atk*(p*(1+c*cd)+(1-p)*.5),cost=10*(1-a/(a+40))*(1-dg),hp=100+10*l("health"),meals=(4+l("hunger"))*1.8,hits=(hp*1.8+meals*hp*.2)/cost;
+  let wear=use.wa?hits/100*v("wap"):0;for(const k of ["he","ch","pa","bo","gl"])if(use[k])wear+=hits*(1-dg)/100*v(k+"p");
+  const spend=wear+hits*PR[am][1]+meals*FISH+(pill?PILL:0),earn=hits/100*v("rv")*(5+2*l("lootChance"))/19;
+  return{dmg:hit*hits,burst:hit*(hp+(4+l("hunger"))*hp*.2)/cost,hits,spend,earn,net:earn-spend,use,am,pill}}
+const SN={attack:"الهجوم",precision:"الدقة",criticalChance:"الحرجة",criticalDamages:"ضرر الحرجة",armor:"الدرع",dodge:"المراوغة",health:"الصحة",hunger:"الجوع",lootChance:"الحظ"};
+function advice(p,c){const cost=o=>Object.keys(SN).reduce((t,k)=>t+(o[k]||0)*((o[k]||0)+1)/2,0),pts=cost(p.lv),L={};
+  for(;;){let best,gain=0;const now=sim(L,c.use,c.am,c.pill).dmg,used=cost(L);for(const k in SN){const x=L[k]||0;if(x>=10||used+x+1>pts)continue;const g=(sim({...L,[k]:x+1},c.use,c.am,c.pill).dmg-now)/(x+1);if(g>gain){gain=g;best=k}}if(!best)break;L[best]=(L[best]||0)+1}
+  const r=sim(L,c.use,c.am,c.pill),day=r.net+(+$("firm").value||0);
+  return[el("h2","سكلات مقترحة مع السيت الأقل خسارة"),el("p",Object.entries(L).map(([k,v])=>`${SN[k]} ${v}`).join("، ")),el("p",`دمج ${f(r.dmg)} | ${r.net<0?"خسارة":"ربح"} ${Math.round(Math.abs(r.net))} 🪙 | بعد ربح الشركات: ${Math.round(day)} 🪙`)]}
+$("calc").onclick=async()=>{const p=all.find(x=>x.name.toLowerCase()===$("who").value.trim().toLowerCase());
+  if(!p){$("cr").textContent="اختر اسماً من القائمة";return}
+  try{const P=await call("itemTrading.getPrices");PR.lightAmmo[1]=+P.lightAmmo||.207;PR.ammo[1]=+P.ammo||.826;PR.heavyAmmo[1]=+P.heavyAmmo||3.09;FISH=+P.cookedFish||8.34;PILL=+P.cocain||34.1}catch(e){}
+  const mine=Object.fromEntries(Object.keys(SL).map(k=>[k,$(k+"on").checked])),now=sim(p.lv,mine,"lightAmmo",true),combos=[];
+  for(let m=0;m<64;m++){const use=Object.fromEntries(Object.keys(SL).map((k,i)=>[k,!!(m>>i&1)]));for(const am in PR)for(const pill of [true,false])combos.push(sim(p.lv,use,am,pill))}
+  const box=(t,v)=>{const d=el("div");d.append(el("small",t),el("b",v));return d},big=el("div");big.className="big";
+  big.append(box("دمج 8 ساعات",f(now.dmg)),box("دفعة واحدة",f(now.burst)),box("ضربات",Math.round(now.hits)),box("الكلفة",f(now.spend)),box("العائد",f(now.earn)),box(now.net<0?"خسارة":"ربح",f(Math.abs(now.net))));
+  const rows=list=>table([["السيت","ذخيرة","حبة","دمج","الصافي"],...list.map(c=>[Object.keys(SL).filter(k=>c.use[k]).map(k=>SL[k]).join("+")||"بدون",AN[c.am],c.pill?"✓":"✗",f(c.dmg),Math.round(c.net)])]);
+  const strong=combos.filter(c=>c.dmg>=now.dmg*.6).sort((a,b)=>b.net-a.net).slice(0,4);
+  $("cr").replaceChildren(big,el("h2","أقل خسارة مع 60% من دمجك على الأقل"),rows(strong),...advice(p,strong[0]||now),el("h2","أعلى دمج"),rows(combos.sort((a,b)=>b.dmg-a.dmg).slice(0,2)),el("small","العائد (صناديق وغنيمة وخردة) تقدير معاير على صورتك؛ عدّل «عائد/100 ضربة». الأسعار المدخلة للسيت ثابتة."))};
+const cname=id=>D.countries.find(c=>c._id===id)?.name;
+run("bat","battles",async()=>{
+  const mine=new Set(D.countries.filter(c=>c._id===iraq._id||(iraq.alliance&&c.alliance===iraq.alliance)).map(c=>c._id));
+  const d=await call("battle.getBattles",{isActive:true,limit:100}),regions=await call("region.getRegionsObject").catch(()=>({}));
+  const list=(d.items||d).filter(b=>mine.has(b.attacker?.country)||mine.has(b.defender?.country)).slice(0,12),out=[];
+  for(const b of list){const side=async s=>{try{const r=await call("battleRanking.getRanking",{battleId:b._id,dataType:"damage",type:"country",side:s});return sum(r.rankings||r.items||r,x=>+x.value||0)}catch(e){return null}};
+    const A=await side("attacker"),B=await side("defender"),an=cname(b.attacker?.country)||"ثوار",bn=cname(b.defender?.country)||"ثوار";
+    const card=el("div");card.className="card";const a=el("a",regions[b.defender?.region]?.name||"افتح المعركة");a.href="https://app.warera.io/battle/"+b._id;a.target="_blank";
+    card.append(a,table([["","المهاجم","المدافع"],["الدولة",an,bn],["الدمج",A==null?"—":f(A),B==null?"—":f(B)],["الراوندات",b.attacker?.wonRoundsCount??"—",b.defender?.wonRoundsCount??"—"]]));
+    if(A!=null&&B!=null&&A+B)card.append(el("b",A===B?"متعادلين":`المتقدم بالدمج: ${A>B?an:bn} بفرق ${f(Math.abs(A-B))}`));out.push(card)}
+  return out.length?out:[el("p","ماكو معارك للتحالف هسه.")]});
+run("spy","intel",async()=>{
+  const id=$("enemy").value,ids=[];let cursor;
+  do{const p=await call("user.getUsersByCountry",{countryId:id,limit:100,...(cursor&&{cursor})});ids.push(...p.items.map(u=>u._id));cursor=p.nextCursor}while(cursor&&ids.length<1500);
+  const m=[];for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50),inp=Object.fromEntries(part.map((userId,n)=>[n,{userId}]));
+    for(const x of await req(part.map(()=>"user.getUserById").join(",")+"?batch=1&input="+encodeURIComponent(JSON.stringify(inp)))){const u=x.result?.data;if(!u)continue;const s=u.skills||{},lv=Object.fromEntries(Object.entries(s).map(([k,v])=>[k,v.level||0]));
+      const c=k=>(lv[k]||0)*((lv[k]||0)+1)/2,w=["attack","precision","criticalChance","criticalDamages","armor","dodge","health","hunger","lootChance"].reduce((t,k)=>t+c(k),0),tot=Object.keys(lv).reduce((t,k)=>t+c(k),0);
+      m.push({lv,type:w>=tot*.6?"war":"eco",buffs:u.buffs||{},r:u.rankings||{},hp:[s.health?.currentBarValue||0,s.health?.total||0],hg:[s.hunger?.currentBarValue||0,s.hunger?.total||0]})}}
+  const us=ally.filter(p=>p.country==="Iraq"),ours=sum(us.filter(p=>p.type!=="eco"),p=>dmg(p)),theirs=sum(m.filter(p=>p.type==="war"),p=>dmg(p));
+  const ends=m.filter(p=>state(p)==="pill").map(p=>Date.parse(p.buffs.buffEndAt)).sort((a,b)=>a-b),deb=m.filter(p=>state(p)==="debuff").length;
+  const tips=[theirs>ours*1.2?"العدو أقوى هسه من العراق: اطلبوا دعم التحالف أو أجلوا.":ours>theirs*1.2?"العراق أقوى هسه: فرصة للهجوم.":"القوة متقاربة: كبسلوا سوا بنفس الوقت."];
+  if(ends.length)tips.push(`حبوب العدو تخلص تقريباً ${new Date(ends[ends.length>>1]).toLocaleTimeString("ar-IQ")}، وبعدها ديبف.`);
+  if(deb>m.length*.2)tips.push("نسبة الديبف عالية عندهم الآن.");
+  if(ends.length<m.length*.05&&!deb)tips.push("ما مكبسلين: ممكن يكبسلون قبل هجوم قريب، راقبوا.");
+  return [table([HEAD,stats("العدو",m),stats("العراق",us)]),...tips.map(t=>el("p","• "+t)),el("small","استنتاج بقواعد حسابية، مو ذكاء اصطناعي ولا يعرف أوامرهم.")]});
+run("gov","govt",async()=>{
+  const g=await call("government.getByCountryId",{countryId:iraq._id}),found=[];
+  const walk=(v,key)=>{if(typeof v==="string"){if(/^[a-f0-9]{24}$/i.test(v)&&!["_id","country"].includes(key))found.push([key,v])}else if(Array.isArray(v))v.forEach(x=>walk(x,key));
+    else if(v&&typeof v==="object"){const u=v.user||v.userId;if(u)walk(u,v.role||v.type||v.ministry||key);else for(const [k,x] of Object.entries(v))walk(x,k)}};
+  walk(g);
+  const ORDER=["president","vicePresident","minOfDefense","minOfEconomy","minOfForeignAffairs","defense","economy","foreignAffairs","ministers","congressMembers"];
+  const NAMES=["الرئيس","نائب الرئيس","وزير الدفاع","وزير الاقتصاد","وزير الخارجية","وزير الدفاع","وزير الاقتصاد","وزير الخارجية","وزير","كونغرس"];
+  const at=k=>{const i=ORDER.indexOf(k);return i<0?8:i},out=[],seen=new Set();found.sort((a,b)=>at(a[0])-at(b[0]));
+  for(const [title,test] of [["الرئاسة",i=>i<2],["الوزراء",i=>i>1&&i<9],["الكونغرس",i=>i===9]]){
+    const list=found.filter(x=>test(at(x[0]))),box=el("div");box.className="gv";
+    for(const [k,id] of list){if(seen.has(k+id))continue;seen.add(k+id);const u=await call("user.getUserLite",{userId:id}).catch(()=>null),card=el("a"),img=el("img");img.alt="";if(u?.avatarUrl)img.src=u.avatarUrl;
+      card.href="https://app.warera.io/user/"+id;card.target="_blank";card.append(img,el("div",u?.username||"؟"),el("small",NAMES[at(k)]));box.append(card)}
+    out.push(el("h2",title),list.length?box:el("small","ماكو بيانات. حقول اللعبة: "+Object.keys(g).join(", ")))}
+  return out});
+(async()=>{try{
+  D=await(await fetch("data.json",{cache:"no-store"})).json();iraq=D.countries.find(c=>c.name==="Iraq");all=Object.values(D.players).flat();
+  const ids=new Set(D.countries.filter(c=>c._id===iraq._id||(iraq.alliance&&c.alliance===iraq.alliance)).map(c=>c.name));ally=all.filter(p=>ids.has(p.country));
+  $("enemy").replaceChildren(...D.countries.filter(c=>!ids.has(c.name)).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>new Option(c.name,c._id)));
+  $("ns").replaceChildren(...all.map(p=>new Option(p.name)));$("by").onchange=power;$("bonus").onchange=()=>{power();ready()};power();ready();
+}catch(e){$("power").textContent="ما گدرنا نقرأ data.json: "+e.message}})();
+</script></body></html>
