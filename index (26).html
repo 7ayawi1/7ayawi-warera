@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7ayawi tool</title>
+<meta name="description" content="تصنيف لاعبي WarEra: حربي، اقتصادي، هايبرد، لوتر، مع البحث ولوحة الشرف.">
+<style>
+:root{--bg:#e9ecf1;--card:#fff;--ink:#18202e;--mute:#5a6576;--line:#ccd3de;--gold:#a87b12;--war:#c0392f;--eco:#23804f;--hyb:#6b51b8;--loot:#a87b12;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--card:#121212;--ink:#eee;--mute:#9e9e9e;--line:#2c2c2c;--gold:#e3b84c;--war:#ee6c60;--eco:#55c088;--hyb:#a590ee;--loot:#e3b84c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px 10px calc(92px + env(safe-area-inset-bottom,0px))}
+h1{margin:0;font-size:1.3rem;border-bottom:3px solid var(--gold)}
+h2{font-size:1.05rem;margin:18px 0 4px;color:var(--gold)}
+select,input,button{font:inherit;width:100%;padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:10px;z-index:2}
+nav button{flex:1 0 22%;width:auto;border:0;margin:0;background:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--gold);box-shadow:inset 0 3px var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.grid div{background:var(--card);padding:8px 4px;text-align:center;font-size:.85rem;border-top:4px solid;border-radius:8px}
+.grid b{display:block;font-size:1.3rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.war{color:var(--war)}.eco{color:var(--eco)}.hyb{color:var(--hyb)}.loot{color:var(--loot)}
+p,small{color:var(--mute)}
+img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.who{flex:1;min-width:0}.who small{display:block}
+.two{display:flex;gap:8px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 2px;border-bottom:1px solid var(--line);text-align:center}
+a{color:var(--gold)}
+.chk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}.chk input{width:auto;margin:0 0 0 4px}
+.bar{display:block;height:5px;background:var(--line);margin-top:3px;max-width:160px}.bar i{display:block;height:100%}
+.row a{color:inherit;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,.hits button{width:auto;margin:6px 0 0;padding:5px 12px}
+.hits button{display:block;width:100%;text-align:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+#s_out td,#s_out th{font-size:13px}
+td.win{font-weight:700;color:var(--eco)}
+[hidden]{display:none!important}
+#dock{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+#dock button{flex:1;margin:0;padding:4px 0;border:1px solid transparent;background:none;border-radius:10px;font-size:12px;color:var(--mute)}
+#dock svg{display:block;margin:auto;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dock button[aria-current=true]{color:var(--c);border-color:var(--c)}
+section,#pick{margin-top:10px}
+#don .flag{position:fixed;inset:0;z-index:-1;display:flex;flex-direction:column;opacity:.22;pointer-events:none}
+.flag div{flex:1;display:flex;align-items:center;justify-content:center;font-size:14vmin;font-weight:700;color:#007a3d}
+#don .box,#don .row{background:var(--card);border-radius:10px;padding:10px;margin-top:6px}
+#advisor_frame{position:fixed;top:0;left:0;width:100%;height:calc(100% - 64px - env(safe-area-inset-bottom,0px));border:0;background:#000;z-index:4}
+</style>
+</head>
+<body>
+<main>
+  <h1>7ayawi tool</h1>
+  <button id="theme" type="button">داكن / أبيض</button>
+  <a href="https://app.warera.io" target="_blank" rel="noopener noreferrer">فتح لعبة WarEra</a>
+  <details>
+    <summary>كيف أستعمله؟</summary>
+    <p>اختر العراق أو أي دولة واضغط «فحص». التوكن اختياري ولا يحفظه الموقع، ولا ترسله لأي شخص.<br>
+    لوتر: حظ مستوى 8 أو أكثر أو 40% من النقاط. حربي: 60% أو أكثر في الحرب. اقتصادي: 60% أو أكثر في الاقتصاد. هايبرد: بينهما.<br>
+    تغيّر الرانك يُحسب من زياراتك السابقة على هذا الجهاز فقط.</p>
+  </details>
+  <input id="key" type="password" autocomplete="off" placeholder="توكن wae_ (اختياري)">
+  <select id="country" multiple hidden></select>
+  <select id="ally" multiple hidden></select>
+  <button id="go" type="button">فحص الدول المختارة</button>
+  <p id="status" role="status"></p>
+
+  <nav>
+    <button type="button" data-t="stats" aria-selected="true">التصنيف</button>
+    <button type="button" data-t="list">البحث</button>
+    <button type="button" data-t="fame">لوحة الشرف</button>
+    <button type="button" data-t="player">لاعب</button>
+    <button type="button" data-t="reset">ريستارت</button>
+    <button type="button" data-t="sim">محاكي</button>
+    <button type="button" data-t="cmp">مقارنة</button>
+    <button type="button" data-t="don">المتبرعين</button>
+    <button type="button" data-t="co">الشركات</button>
+  </nav>
+
+  <section id="stats"><p>اختر دولة واضغط «فحص الدول المختارة».</p></section>
+
+  <section id="list" hidden>
+    <div class="chk" id="ft">
+      <label><input type="checkbox" value="war" checked>حربي</label>
+      <label><input type="checkbox" value="eco" checked>اقتصادي</label>
+      <label><input type="checkbox" value="hyb" checked>هايبرد</label>
+      <label><input type="checkbox" value="loot" checked>لوتر</label>
+      <label><input type="checkbox" value="null" checked>بلا نقاط</label>
+    </div>
+    <div class="chk" id="fb">
+      <label><input type="checkbox" value="pill" checked>مكبسل</label>
+      <label><input type="checkbox" value="debuff" checked>ديبف</label>
+      <label><input type="checkbox" value="none" checked>بدون حبة</label>
+    </div>
+    <select id="seen">
+      <option value="0">أي آخر اتصال</option>
+      <option value="1">متصل خلال يوم</option>
+      <option value="7">خلال أسبوع</option>
+    </select>
+    <select id="sort">
+      <option value="level">حسب المستوى</option>
+      <option value="userDamages">حسب الضرر الكلي</option>
+      <option value="weeklyUserDamages">حسب ضرر الأسبوع</option>
+      <option value="userWealth">حسب الثروة</option>
+      <option value="mu">حسب الوحدة العسكرية</option>
+    </select>
+    <input id="q" placeholder="ابحث باسم اللاعب أو الوحدة العسكرية">
+    <button id="find" type="button">بحث عن اللاعب</button>
+    <div id="found"></div>
+    <div class="two">
+      <input id="min" type="number" placeholder="أقل مستوى">
+      <input id="max" type="number" placeholder="أعلى مستوى">
+    </div>
+    <select id="cf"></select>
+    <select id="mf"></select>
+    <button id="csv" type="button">تنزيل النتائج (CSV)</button>
+    <div id="rows"></div>
+  </section>
+
+  <section id="fame" hidden><p>تظهر بعد فحص الدولة.</p></section>
+  <section id="player" hidden><p>اضغط على أي لاعب في البحث أو لوحة الشرف.</p></section>
+  <section id="reset" hidden><p>افتح لاعباً ثم اضغط «ريستارت سكلات» لتجرب توزيعاً جديداً. هذا مخطط فقط ولا يغير شيئاً في اللعبة.</p></section>
+
+  <section id="sim" hidden>
+    <div class="grid2">
+      <label>نقاط المهارة<input id="s_points" type="number" value="200"></label>
+      <label>هجوم السلاح<input id="s_wAtk" type="number" value="37"></label>
+      <label>كرت السلاح<input id="s_wCrit" type="number" value="4"></label>
+      <label>ضرر الخوذة<input id="s_helmet" type="number" value="0"></label>
+      <label>دقة القفاز<input id="s_gloves" type="number" value="0"></label>
+      <label>درع (صدر+بنطلون)<input id="s_armorGear" type="number" value="23"></label>
+      <label>مراوغة الحذاء<input id="s_boots" type="number" value="23"></label>
+      <label>بونص الرتبة %<input id="s_rank" type="number" value="60"></label>
+      <label>بونص الحرب %<input id="s_bonus" type="number" value="85"></label>
+      <label>ذهب لكل نقطة إنتاج<input id="s_gpp" type="number" step="0.001" value="0.099"></label>
+    </div>
+    <label class="chk"><span><input id="s_pill" type="checkbox" checked>حبة (+60%)</span></label>
+    <button id="s_run" type="button">اقترح ورتّب وقارن</button>
+    <div id="s_out"></div>
+  </section>
+
+  <section id="cmp" hidden>
+    <p>اكتب اسمي لاعبين من الدول المفحوصة.</p>
+    <input id="c_a" list="names" placeholder="اللاعب الأول">
+    <input id="c_b" list="names" placeholder="اللاعب الثاني">
+    <datalist id="names"></datalist>
+    <div id="c_out"></div>
+  </section>
+
+  <section id="don" hidden>
+    <div class="flag" aria-hidden="true">
+      <div style="background:#ce1126"></div>
+      <div style="background:#fff">الله أكبر</div>
+      <div style="background:#000"></div>
+    </div>
+    <div class="box">
+      <h2>🇮🇶 ترتيب المتبرعين للعراق</h2>
+      <p>التوكن يُكتب في الإعدادات.</p>
+      <select id="d_week" hidden></select>
+      <button id="d_go" type="button">اعرض الترتيب</button>
+      <p id="d_msg" role="status"></p>
+    </div>
+    <div id="d_list"></div>
+    <button id="d_copy" type="button" hidden>انسخ إعلان أفضل 5</button>
+  </section>
+
+  <section id="co" hidden>
+    <button id="pp_go" type="button">أفضل المنتجات للايكو</button>
+    <div id="pp_out"></div>
+    <h2>شركاتي وعمالي</h2>
+    <p>ضع توكنك هنا. يُرسل إلى اللعبة فقط.</p>
+    <input id="co_key" type="password" autocomplete="off" placeholder="توكن wae_">
+    <input id="co_who" list="names" placeholder="اسمك في اللعبة">
+    <button id="co_go" type="button">حلّل شركاتي</button>
+    <button id="co_move" type="button">نصائح نقل العمال</button>
+    <div id="co_move_out"></div>
+    <div id="co_out"></div>
+  </section>
+
+  <section id="set" hidden>
+    <h2>الإعدادات</h2>
+    <label>اللغة
+      <select id="lang">
+        <option value="ar">العربية</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <label>حجم الكتابة
+      <select id="size">
+        <option value="13">صغير</option>
+        <option value="15">عادي</option>
+        <option value="17">كبير</option>
+        <option value="20">كبير جداً</option>
+      </select>
+    </label>
+  </section>
+
+  <button id="share" type="button">مشاركة ملخص النتائج</button>
+  <p><small>أداة غير رسمية من المجتمع، تعتمد على بيانات اللعبة العامة.</small></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = "https://api2.warera.io/trpc/";
+const DAY = 864e5;
+const WAR = ["attack","precision","criticalChance","criticalDamages","armor","dodge","health","hunger","lootChance"];
+const ECO = ["energy","companies","entrepreneurship","production","management"];
+const TYPE = { war:"حربي", eco:"اقتصادي", hyb:"هايبرد", loot:"لوتر" };
+const RANK = {
+  weeklyUserDamages:"ضرر الأسبوع", userDamages:"الضرر الكلي", userWealth:"الثروة",
+  userLevel:"المستوى", userBounty:"المكافآت", userCasesOpened:"الصناديق المفتوحة",
+  userReferrals:"الإحالات", userSubscribers:"المشتركون", userTerrain:"الأرض"
+};
+const SK = {
+  attack:"الهجوم", precision:"الدقة", criticalChance:"فرصة الحرجة", criticalDamages:"ضرر الحرجة",
+  armor:"الدرع", dodge:"المراوغة", health:"الصحة", hunger:"الجوع", lootChance:"الحظ",
+  energy:"الطاقة", companies:"الشركات", entrepreneurship:"ريادة الأعمال", production:"الإنتاج", management:"الإدارة"
+};
+const BASE = {
+  attack:[100,25], precision:[50,5], criticalChance:[10,5], criticalDamages:[100,20],
+  armor:[0,6], dodge:[0,4], health:[100,10], hunger:[4,1], lootChance:[5,2],
+  energy:[100,10], production:[30,3], companies:[2,1]
+};
+const COMBAT = ["attack","precision","criticalChance","criticalDamages","armor","dodge","health","hunger"];
+const FOOD = { bread:["خبز",10], steak:["ستيك",15], cookedFish:["سمك",20] };
+const AMMO = { none:["بدون",0], lightAmmo:["خفيف",10], ammo:["عادي",20], heavyAmmo:["ثقيل",40] };
+let PRICE = { bread:1.6, steak:3.63, cookedFish:8.4, lightAmmo:.206, ammo:.826, heavyAmmo:3.09, cocain:34 };
+
+let players = [], results = [], more = 200, DATA = null, simName = "", PP = {}, top5 = "", weeks = {}, dRun = 0;
+const members = {};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const namesCache = load("donNames") || {};
+let lang = load("lang") || "en";
+const num = n => Number(n || 0).toLocaleString("en", { notation:"compact", maximumFractionDigits:2 });
+const why = e => e instanceof TypeError || /fetch/i.test(e?.message)
+  ? "تعذّر الاتصال. افتح الموقع من رابط https في المتصفح."
+  : (e?.message || "حدث خطأ غير متوقع");
+
+function apiHeaders(extra = {}) {
+  const key = $("key").value.trim();
+  const h = { ...extra };
+  if (key.startsWith("wae_")) h["X-API-Key"] = key;
+  return h;
+}
+
+async function request(path) {
+  const key = $("key").value.trim();
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(API + path, { headers: apiHeaders() });
+    if (r.status === 429) {
+      const w = Math.min(+r.headers.get("ratelimit-reset") || 30, 60);
+      for (let t = w; t > 0; t--) {
+        $("status").textContent = `حد الطلبات، نكمل تلقائياً بعد ${t} ثانية…` + (key ? "" : " (إضافة توكن ترفع الحد)");
+        await sleep(1000);
+      }
+      continue;
+    }
+    if (r.status === 401) throw new Error("التوكن غير صحيح");
+    const j = await r.json();
+    if (!r.ok && !Array.isArray(j)) throw new Error("خطأ من اللعبة " + r.status);
+    return j;
+  }
+  throw new Error("حد الطلبات مستمر، حاول بعد دقيقة");
+}
+
+const call = async (n, input = {}) =>
+  (await request(n + "?input=" + encodeURIComponent(JSON.stringify(input)))).result.data;
+
+async function batch(ids) {
+  const names = ids.map(() => "user.getUserById").join(",");
+  const input = Object.fromEntries(ids.map((userId, i) => [i, { userId }]));
+  const j = await request(names + "?batch=1&input=" + encodeURIComponent(JSON.stringify(input)));
+  return j.map(x => x.result?.data).filter(Boolean);
+}
+
+function classify(s) {
+  if ((s?.lootChance?.level || 0) >= 8) return "loot";
+  const cost = k => { const l = s?.[k]?.level || 0; return l * (l + 1) / 2; };
+  const sum = a => a.reduce((t, k) => t + cost(k), 0);
+  const w = sum(WAR), t = w + sum(ECO);
+  if (!t) return null;
+  if (cost("lootChance") / t >= .4) return "loot";
+  return w / t >= .6 ? "war" : w / t <= .4 ? "eco" : "hyb";
+}
+
+const bar = x => x ? [x.currentBarValue ?? 0, x.total ?? x.value ?? 0] : [0, 0];
+const slim = u => ({
+  cid: u.country || "", hp: bar(u.skills?.health), hg: bar(u.skills?.hunger),
+  buffs: u.buffs || {}, born: u.createdAt, seen: u.dates?.lastConnectionAt,
+  reset: u.dates?.lastSkillsResetAt,
+  lv: Object.fromEntries([...WAR, ...ECO].map(k => [k, u.skills?.[k]?.level || 0])),
+  img: u.avatarUrl || "", muId: u.mu || "", id: u._id, name: u.username,
+  level: u.leveling?.level || 0, type: classify(u.skills), r: u.rankings || {}
+});
+
+async function alliances(list) {
+  for (const c of list) {
+    const a = c.alliance || c.allianceId;
+    if (a) (members[a] ??= []).push(c._id);
+  }
+  const ids = Object.keys(members);
+  const allyNames = load("allyNames") || {};
+  const need = ids.filter(id => !allyNames[id]);
+  for (let i = 0; i < need.length; i += 50) {
+    try {
+      const part = need.slice(i, i + 50);
+      const input = Object.fromEntries(part.map((allianceId, n) => [n, { allianceId }]));
+      const res = await request(part.map(() => "alliance.getById").join(",") + "?batch=1&input=" + encodeURIComponent(JSON.stringify(input)));
+      res.forEach((x, n) => { if (x.result?.data?.name) allyNames[part[n]] = x.result.data.name; });
+    } catch { break; }
+  }
+  save("allyNames", allyNames);
+  const opts = ids.map(id => new Option(allyNames[id] || members[id].map(x => list.find(c => c._id === x)?.name).filter(Boolean).join(" + "), id));
+  $("ally").replaceChildren(...(opts.length ? opts : [new Option("لا تتوفر بيانات التحالفات", "")]));
+}
+
+async function countries() {
+  try {
+    const r = await fetch("data.json", { cache: "no-store" });
+    if (r.ok) DATA = await r.json();
+  } catch {}
+  if (DATA) {
+    const list = [...DATA.countries].sort((a, b) => a.name.localeCompare(b.name));
+    $("country").replaceChildren(...list.map(c => new Option(c.name + (DATA.players[c._id] ? " ✓" : ""), c._id, false, c.name === "Iraq")));
+    for (const c of list) if (c.alliance) (members[c.alliance] ??= []).push(c._id);
+    $("ally").replaceChildren(...Object.keys(members).map(id => new Option(DATA.allies?.[id] || id, id)));
+    const ready = Object.values(DATA.players).flat();
+    if (ready.length) { players = ready; show(DATA.t); }
+    return;
+  }
+  try {
+    const list = load("countries3") || await call("country.getAllCountries");
+    save("countries3", list.map(c => ({ _id: c._id, name: c.name, alliance: c.alliance || c.allianceId || "" })));
+    await alliances(list);
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    $("country").replaceChildren(...list.map(c => new Option(c.name, c._id, false, c.name === "Iraq")));
+    $("status").textContent = "";
+  } catch (e) { $("status").textContent = why(e); }
+}
+
+async function scan(cid, name) {
+  if (DATA?.players[cid]) return { t: DATA.t, p: DATA.players[cid] };
+  const key = "c3:" + cid;
+  const cached = load(key);
+  if (cached && Date.now() - cached.t < DAY / 4) return cached;
+  const ids = [];
+  let cursor;
+  do {
+    const page = await call("user.getUsersByCountry", { countryId: cid, limit: 100, ...(cursor && { cursor }) });
+    ids.push(...page.items.map(u => u._id));
+    cursor = page.nextCursor;
+    $("status").textContent = `${name}: وجدنا ${ids.length} لاعب…`;
+  } while (cursor);
+  const found = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const parts = [0, 50].map(o => ids.slice(i + o, i + o + 50)).filter(a => a.length);
+    (await Promise.all(parts.map(batch))).forEach(a => found.push(...a.map(slim)));
+    $("status").textContent = `${name}: فحصنا ${Math.min(i + 100, ids.length)} من ${ids.length}`;
+  }
+  const mus = {};
+  const muIds = [...new Set(found.map(p => p.muId).filter(Boolean))];
+  for (let i = 0; i < muIds.length; i += 30) {
+    try {
+      const part = muIds.slice(i, i + 30);
+      const input = Object.fromEntries(part.map((muId, n) => [n, { muId }]));
+      const j = await request(part.map(() => "mu.getById").join(",") + "?batch=1&input=" + encodeURIComponent(JSON.stringify(input)));
+      j.forEach((x, n) => { mus[part[n]] = x.result?.data?.name; });
+    } catch { break; }
+  }
+  found.forEach(p => { p.mu = mus[p.muId] || ""; p.country = name; });
+  const data = { t: Date.now(), p: found, miss: ids.length - found.length };
+  if (!data.miss) save(key, data);
+  return data;
+}
+
+$("go").onclick = async () => {
+  if (!$("country").options.length) { await countries(); return; }
+  const extra = [...$("ally").selectedOptions].flatMap(o => members[o.value] || []);
+  const chosen = [...$("country").options].filter(o => extra.length ? extra.includes(o.value) : o.selected);
+  if (!chosen.length) { $("status").textContent = "اختر دولة واحدة على الأقل"; return; }
+  $("go").disabled = true;
+  try {
+    const all = [];
+    let oldest = Date.now(), miss = 0;
+    for (const o of chosen) {
+      const d = await scan(o.value, o.text.replace(" ✓", ""));
+      all.push(...d.p);
+      miss += d.miss || 0;
+      oldest = Math.min(oldest, d.t);
+    }
+    players = all;
+    more = 200;
+    show(oldest);
+    if (miss) $("status").textContent = `تنبيه: تعذّر جلب ${miss} لاعب، فالأرقام ناقصة. أعد الفحص بعد دقيقة.`;
+  } catch (e) { $("status").textContent = why(e); }
+  $("go").disabled = false;
+};
+
+const state = p => Date.parse(p.buffs?.buffEndAt) > Date.now() ? "pill" : Date.parse(p.buffs?.debuffEndAt) > Date.now() ? "debuff" : "none";
+const STATE = { pill:"مكبسل", debuff:"ديبف", none:"بدون حبة" };
+const date = d => d ? new Date(d).toLocaleDateString("ar-IQ") : "غير معروف";
+
+function meter([v, t], color, label) {
+  const b = el("span", null, "bar"), i = el("i");
+  i.style.cssText = `width:${t ? Math.min(100, v / t * 100) : 0}%;background:var(--${color})`;
+  b.title = `${label} ${Math.round(v)}/${t}`;
+  b.append(i);
+  return b;
+}
+function gameLink(p, text) {
+  const a = el("a", text);
+  a.href = "https://app.warera.io/user/" + p.id;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.onclick = e => e.stopPropagation();
+  return a;
+}
+function face(p) {
+  const i = document.createElement("img");
+  i.alt = "";
+  i.loading = "lazy";
+  if (p.img) i.src = p.img;
+  return i;
+}
+function row(p, right) {
+  const d = el("div", null, "row"), w = el("span", null, "who");
+  w.append(gameLink(p, `${p.name} (${p.level})`), el("small", [p.country, p.mu, STATE[state(p)]].filter(Boolean).join("، ")), meter(p.hp, "war", "الصحة"), meter(p.hg, "eco", "الجوع"));
+  d.append(face(p), w, el("span", right, p.type));
+  d.onclick = () => { showPlayer(p); tab("player"); };
+  return d;
+}
+function compare() {
+  const table = el("table"), head = el("tr");
+  head.append(...["الدولة", ...Object.values(TYPE), "المجموع"].map(x => el("th", x)));
+  table.append(head);
+  for (const c of new Set(players.map(p => p.country))) {
+    const mine = players.filter(p => p.country === c), tr = el("tr");
+    tr.append(el("td", c), ...Object.keys(TYPE).map(k => el("td", mine.filter(p => p.type === k).length, k)), el("td", mine.length));
+    table.append(tr);
+  }
+  return table;
+}
+function show(t) {
+  players.forEach(p => {
+    if (p.lv) p.type = classify(Object.fromEntries(Object.entries(p.lv).map(([k, level]) => [k, { level }])));
+  });
+  const g = el("div", null, "grid");
+  for (const k in TYPE) {
+    const n = players.filter(p => p.type === k).length, d = el("div", null, k);
+    d.append(el("b", n), el("span", `${TYPE[k]} ${players.length ? Math.round(n / players.length * 100) : 0}%`));
+    g.append(d);
+  }
+  $("stats").replaceChildren(g, compare(), el("p", `${players.length} لاعب، آخر تحديث: ${new Date(t).toLocaleString("ar-IQ")}`));
+  const boards = [];
+  for (const k of ["weeklyUserDamages","userDamages","userWealth","userLevel","userCasesOpened","userBounty"]) {
+    const top = players.filter(p => p.r[k]?.value > 0).sort((a, b) => b.r[k].value - a.r[k].value).slice(0, 5);
+    if (top.length) boards.push(el("h2", RANK[k]), ...top.map((p, i) => row(p, `#${i + 1}  ${num(p.r[k].value)}`)));
+  }
+  $("fame").replaceChildren(...boards);
+  const opts = (all, key) => [new Option(all, ""), ...[...new Set(players.map(p => p[key]).filter(Boolean))].sort().map(x => new Option(x, x))];
+  $("cf").replaceChildren(...opts("كل الدول", "country"));
+  $("mf").replaceChildren(...opts("كل الوحدات العسكرية", "mu"));
+  render();
+  $("status").textContent = "تم.";
+}
+function render() {
+  const ticked = id => [...$(id).querySelectorAll(":checked")].map(x => x.value);
+  const f = ticked("ft"), b = ticked("fb"), days = +$("seen").value, s = $("sort").value, q = $("q").value.toLowerCase();
+  const v = p => s === "level" ? p.level : p.r[s]?.value || 0;
+  const min = +$("min").value || 0, max = +$("max").value || 999, c = $("cf").value, m = $("mf").value;
+  results = players
+    .filter(p => f.includes(String(p.type)) && b.includes(state(p)) && (!days || Date.now() - Date.parse(p.seen) < days * DAY) && (!c || p.country === c) && (!m || p.mu === m) && p.level >= min && p.level <= max && (p.name + " " + p.mu).toLowerCase().includes(q))
+    .sort((a, b) => s === "mu" ? (a.mu || "~").localeCompare(b.mu || "~") : v(b) - v(a));
+  const rows = results.slice(0, more).map(p => row(p, (TYPE[p.type] || "بلا نقاط") + (s === "level" || s === "mu" ? "" : " " + num(v(p)))));
+  if (results.length > more) {
+    const btn = el("button", "عرض المزيد");
+    btn.type = "button";
+    btn.onclick = () => { more += 200; render(); };
+    rows.push(btn);
+  }
+  $("rows").replaceChildren(el("small", `${results.length} نتيجة`), ...rows);
+}
+$("csv").onclick = () => {
+  const cell = x => `"${String(x ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const lines = [["الاسم","المستوى","النوع","الدولة","الوحدة"], ...results.map(p => [p.name, p.level, TYPE[p.type], p.country, p.mu])];
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map(l => l.map(cell).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = "warera.csv";
+  a.click();
+};
+function showPlayer(p) {
+  const key = "wr:" + p.id, now = Date.now();
+  let hist = load(key) || [];
+  if (!hist.length || now - hist[hist.length - 1].t > DAY * .9) {
+    hist = [...hist, { t: now, r: p.r }].slice(-120);
+    save(key, hist);
+  }
+  const shown = {
+    weeklyUserDamages:"ضرر الأسبوع", userDamages:"الضرر الكلي", userWealth:"الثروة",
+    userLevel:"الخبرة", userBounty:"المكافآت", userMercenaryEarnings:"أرباح المرتزقة", userCasesOpened:"الصناديق"
+  };
+  const img = face(p); img.style.cssText = "width:96px;height:96px";
+  const reset = el("button", "ريستارت سكلات"); reset.type = "button"; reset.onclick = () => { planner(p); tab("reset"); };
+  const sim = el("button", "جرّب بالمحاكي"); sim.type = "button"; sim.onclick = () => toSim(p);
+  const tabs = el("div", null, "two"), area = el("div");
+  const arrow = (d, f) => {
+    const s = el("small", d > 0 ? "▲ " + f(d) : d < 0 ? "▼ " + f(-d) : "ثابت");
+    s.style.display = "block";
+    s.style.color = d > 0 ? "var(--eco)" : d < 0 ? "var(--war)" : "var(--mute)";
+    return s;
+  };
+  const draw = days => {
+    [...tabs.children].forEach(b => { b.style.borderColor = +b.dataset.d === days ? "var(--gold)" : "var(--line)"; });
+    const old = hist.filter(h => now - h.t >= days * DAY - 36e5).pop() || (now - hist[0]?.t >= DAY ? hist[0] : null);
+    const t = el("table"), head = el("tr");
+    head.append(el("th", "التصنيف"), el("th", "المركز"), el("th", "القيمة"));
+    t.append(head);
+    for (const [k, label] of Object.entries(shown)) {
+      const v = p.r[k]; if (v?.rank == null) continue;
+      const tr = el("tr"), rank = el("td", "#" + v.rank), val = el("td", num(v.value)), o = old?.r?.[k];
+      if (o) { rank.append(arrow(o.rank - v.rank, String)); val.append(arrow(v.value - o.value, num)); }
+      tr.append(el("td", label), rank, val);
+      t.append(tr);
+    }
+    const span = old ? Math.round((now - old.t) / DAY) : 0;
+    area.replaceChildren(t, el("small", !old ? "التغيّر يظهر من تفتح اللاعب مرة ثانية بعد يوم." : span < days - 1 ? "المقارنة من " + span + " يوم فقط (أقدم سجل على جهازك)." : ""));
+  };
+  for (const d of [7, 30, 90]) {
+    const b = el("button", d + " يوم"); b.type = "button"; b.dataset.d = d; b.onclick = () => draw(d); tabs.append(b);
+  }
+  $("player").replaceChildren(
+    img, el("h2", p.name + " (" + p.level + ")، " + (TYPE[p.type] || "بلا نقاط")),
+    el("p", [p.country, p.mu, STATE[state(p)], "آخر اتصال " + date(p.seen)].filter(Boolean).join(" | ")),
+    gameLink(p, "فتح الحساب في اللعبة"), reset, sim, tabs, area
+  );
+  draw(7);
+}
+function planner(p) {
+  const lv = { ...p.lv };
+  const cost = o => Object.values(o).reduce((t, l) => t + l * (l + 1) / 2, 0);
+  const total = cost(p.lv), left = el("h2");
+  const update = () => {
+    const r = total - cost(lv);
+    left.textContent = `${p.name}: المتبقي ${r} من ${total} نقطة`;
+    left.className = r < 0 ? "war" : "";
+  };
+  const zero = el("button", "تصفير الكل"); zero.type = "button";
+  const inputs = Object.keys(SK).map(k => {
+    const l = el("label", SK[k]), i = el("input");
+    i.type = "number"; i.min = 0; i.value = lv[k];
+    i.oninput = () => { lv[k] = Math.max(0, Math.floor(+i.value) || 0); update(); };
+    l.append(i); return l;
+  });
+  zero.onclick = () => inputs.forEach(l => { const i = l.lastChild; i.value = 0; i.oninput(); });
+  update();
+  $("reset").replaceChildren(left, zero, ...inputs);
+}
+const stat = (lv, k) => BASE[k][0] + BASE[k][1] * (lv[k] || 0);
+const spentOn = lv => Object.values(lv).reduce((t, l) => t + l * (l + 1) / 2, 0);
+function fight(lv, o, food, ammo, hours) {
+  let atk = stat(lv, "attack") + o.wAtk, prec = stat(lv, "precision") + o.gloves;
+  if (prec > 100) { atk += (prec - 100) * 4; prec = 100; }
+  atk *= (1 + AMMO[ammo][1] / 100) * (o.pill ? 1.6 : 1) * (1 + o.rank / 100) * (1 + o.bonus / 100);
+  const p = prec / 100, c = Math.min(100, stat(lv, "criticalChance") + o.wCrit) / 100, cd = (stat(lv, "criticalDamages") + o.helmet) / 100;
+  const a = stat(lv, "armor") + o.armorGear, d = stat(lv, "dodge") + o.boots;
+  const perHit = atk * (p * (1 + c * cd) + (1 - p) * .5);
+  const hpHit = 10 * (1 - a / (a + 40)) * (1 - d / (d + 40));
+  const hp = stat(lv, "health"), meals = stat(lv, "hunger") * (1 + hours * .1);
+  const hits = hp * (1 + hours * .1) / hpHit + meals * hp * FOOD[food][1] / 100 / hpHit;
+  return { dmg: perHit * hits, hits, cost: meals * PRICE[food] + (ammo === "none" ? 0 : hits * PRICE[ammo]) + (o.pill ? PRICE.cocain || 0 : 0) };
+}
+const work = (lv, gpp) => stat(lv, "energy") * .24 * stat(lv, "production") * gpp;
+function greedy(keys, points, score, start) {
+  const lv = { ...start };
+  for (;;) {
+    let best, gain = 0;
+    const now = score(lv), used = spentOn(lv);
+    for (const k of keys) {
+      const l = lv[k] || 0;
+      if (l >= 10 || used + l + 1 > points) continue;
+      const g = (score({ ...lv, [k]: l + 1 }) - now) / (l + 1);
+      if (g > gain) { gain = g; best = k; }
+    }
+    if (!best) return lv;
+    lv[best] = (lv[best] || 0) + 1;
+  }
+}
+function suggest(type, points, o, food, ammo, gpp) {
+  const war = (n, start = {}) => greedy(COMBAT, n, l => fight(l, o, food, ammo, 8).dmg, start);
+  const eco = (n, start = {}) => {
+    const lv = greedy(["energy", "production"], n, l => work(l, gpp), start);
+    return greedy(["companies"], n, l => l.companies || 0, lv);
+  };
+  if (type === "war") return war(points);
+  if (type === "eco") return eco(points);
+  if (type === "hyb") return eco(points, war(Math.floor(points / 2)));
+  let loot = 0;
+  while (loot < 10 && spentOn({ lootChance: loot + 1 }) <= points * .4) loot++;
+  return war(points, { lootChance: loot });
+}
+function runSim() {
+  const v = k => +$("s_" + k).value || 0, o = { pill: $("s_pill").checked };
+  for (const k of ["wAtk","wCrit","helmet","gloves","armorGear","boots","rank","bonus"]) o[k] = v(k);
+  const points = Math.min(400, Math.max(0, v("points"))), gpp = v("gpp");
+  const names = { war:"حربي", eco:"ايكو", hyb:"هايبرد", loot:"لوتر" };
+  const table = (head, rows) => {
+    const t = el("table");
+    for (const r of [head, ...rows]) {
+      const tr = el("tr");
+      tr.append(...r.map(x => el(r === head ? "th" : "td", x)));
+      t.append(tr);
+    }
+    return t;
+  };
+  const builds = Object.keys(names).map(k => [k, suggest(k, points, o, "cookedFish", "none", gpp)]);
+  const out = [
+    el("h2", simName ? "مقارنة لنقاط " + simName : "مقارنة البلدات"),
+    table(["البلد","ضرر 8س","كلفة","دخل عمل/يوم","حظ"], builds.map(([k, l]) => {
+      const r = fight(l, o, "cookedFish", "none", 8);
+      return [names[k], num(r.dmg), num(r.cost), num(work(l, gpp)), stat(l, "lootChance") + "%"];
+    }))
+  ];
+  const SKN = { attack:"هجوم", precision:"دقة", criticalChance:"كرت", criticalDamages:"ضرر كرت", armor:"درع", dodge:"مراوغة", health:"صحة", hunger:"جوع", lootChance:"حظ", energy:"طاقة", production:"إنتاج", companies:"شركات" };
+  out.push(el("h2", "المستويات المقترحة"), ...builds.map(([k, l]) => el("p", names[k] + ": " + Object.entries(l).filter(x => x[1]).map(([s, n]) => SKN[s] + " " + n).join("، "))));
+  const warBuild = builds[0][1], combos = [];
+  for (const f in FOOD) for (const a in AMMO) {
+    const r = fight(warBuild, o, f, a, 8);
+    combos.push({ f, a, ...r, per: r.cost / r.dmg * 1e6 });
+  }
+  const top = (title, list) => out.push(el("h2", title), table(["الأكل","الذخيرة","ضرر","كلفة/مليون"], list.slice(0, 3).map(c => [FOOD[c.f][0], AMMO[c.a][0], num(c.dmg), num(c.per)])));
+  top("أقوى استهلاك", [...combos].sort((a, b) => b.dmg - a.dmg));
+  top("أوفر استهلاك", [...combos].sort((a, b) => a.per - b.per));
+  out.push(el("small", "تقدير: لا يشمل استهلاك الأسلحة والدروع ولا عوائد الصناديق والشركات ونقاط التخصص."));
+  $("s_out").replaceChildren(...out);
+}
+$("s_run").onclick = async () => {
+  $("s_run").disabled = true;
+  try {
+    const p = await call("itemTrading.getPrices");
+    for (const k in PRICE) if (+p[k] > 0) PRICE[k] = +p[k];
+  } catch {}
+  runSim();
+  $("s_run").disabled = false;
+};
+function toSim(p) { simName = p.name; $("s_points").value = spentOn(p.lv); $("s_out").replaceChildren(); tab("sim"); }
+
+const find = n => players.find(p => p.name.toLowerCase() === n.trim().toLowerCase());
+const grid = (head, rows, win) => {
+  const t = el("table");
+  [head, ...rows].forEach((r, i) => {
+    const tr = el("tr");
+    r.forEach((x, j) => tr.append(el(i ? "td" : "th", x, i && win?.[i - 1] === j ? "win" : "")));
+    t.append(tr);
+  });
+  return t;
+};
+function compareTwo() {
+  const a = find($("c_a").value), b = find($("c_b").value);
+  if (!a || !b) { $("c_out").replaceChildren(); return; }
+  const rows = [], win = [];
+  const add = (label, x, y, text = num) => { rows.push([label, text(x), text(y)]); win.push(x > y ? 1 : y > x ? 2 : 0); };
+  add("المستوى", a.level, b.level);
+  rows.push(["النوع", TYPE[a.type] || "-", TYPE[b.type] || "-"]); win.push(0);
+  for (const k of new Set([...Object.keys(a.r), ...Object.keys(b.r)])) add(RANK[k] || k, a.r[k]?.value || 0, b.r[k]?.value || 0);
+  add("دخل العمل/يوم (تقدير)", work(a.lv, .099), work(b.lv, .099));
+  add("الشركات المسموحة", stat(a.lv, "companies"), stat(b.lv, "companies"));
+  add("الحظ %", stat(a.lv, "lootChance"), stat(b.lv, "lootChance"));
+  $("c_out").replaceChildren(grid(["", a.name, b.name], rows, win));
+}
+$("c_a").oninput = $("c_b").oninput = compareTwo;
+const fillNames = () => $("names").replaceChildren(...players.map(p => new Option(p.name)));
+$("c_a").onfocus = $("c_b").onfocus = $("co_who").onfocus = fillNames;
+
+async function loadPP() {
+  if (Object.keys(PP).length) return;
+  let d = (await request("gameStat.getPpMoneyValueByItem")).result.data;
+  d = d.items || d;
+  for (const [k, v] of Object.entries(d)) {
+    const code = v?.itemCode || k, value = typeof v === "number" ? v : v?.ppMoneyValue ?? v?.value ?? v?.moneyValue;
+    if (value != null) PP[code] = +value;
+  }
+  if (!Object.keys(PP).length) throw new Error("شكل أسعار المنتجات غير معروف");
+}
+const best = () => Object.entries(PP).sort((a, b) => b[1] - a[1]);
+$("pp_go").onclick = async () => {
+  try {
+    await loadPP();
+    $("pp_out").replaceChildren(grid(["المنتج", "ذهب لكل نقطة إنتاج"], best().slice(0, 8).map(([k, v]) => [k, v.toFixed(3)])));
+  } catch (e) { $("pp_out").textContent = why(e); }
+};
+const listOf = d => Array.isArray(d) ? d : d?.employees || d?.items || d?.roster || [];
+
+$("co_go").onclick = async () => {
+  const out = $("co_out"), p = find($("co_who").value);
+  if (!$("key").value.trim().startsWith("wae_")) { out.textContent = "أدخل توكنك أولاً"; return; }
+  if (!p) { out.textContent = "اكتب اسمك كما في اللعبة، من دولة مفحوصة"; return; }
+  out.textContent = "جارٍ التحليل…"; $("co_go").disabled = true;
+  try {
+    await loadPP();
+    const ids = (await call("company.getCompanies", { userId: p.id, perPage: 20 })).items.map(x => x._id || x);
+    const parts = []; let total = 0, counted = 0;
+    for (const companyId of ids) {
+      const c = await call("company.getById", { companyId });
+      const staff = listOf(await call("employee.getCompanyEmployees", { companyId }));
+      const gpp = PP[c.itemCode], rows = []; let sum = 0, unknown = "";
+      for (const w of staff) {
+        const prod = w.estimate?.production ?? w.estimate?.productionPerHour, wage = w.wage;
+        if (prod == null || wage == null || gpp == null) { unknown = JSON.stringify({ gpp, wage, estimate: w.estimate }).slice(0, 400); continue; }
+        if (!(+prod > 0)) { rows.push([w.name || "—", "0", num(wage), "—", "تحقق باللعبة"]); continue; }
+        const day = prod * (gpp - wage) * 24; sum += day; counted++;
+        rows.push([w.name || "—", num(prod), num(wage), day.toFixed(2), day < 0 ? "خاسر: فكّر بطرده" : "أبقه"]);
+      }
+      total += sum;
+      parts.push(el("h2", `${c.name || "—"} (${c.itemCode}): ${rows.some(r => r[3] !== "—") ? sum.toFixed(1) : "—"} 🪙`));
+      if (rows.length) parts.push(grid(["العامل","إنتاج/س","أجر/نقطة","ربح/يوم","القرار"], rows.sort((a, b) => (+b[3] || 0) - (+a[3] || 0))));
+      if (!staff.length) parts.push(el("p", "ماكو عمال"));
+      if (unknown) parts.push(el("p", "بيانات ناقصة: " + unknown));
+    }
+    out.replaceChildren(el("h2", "ربح العمال الإجمالي"), el("h2", `${counted ? total.toFixed(1) : "—"} 🪙 / 24h`), ...parts);
+  } catch (e) { out.textContent = why(e); }
+  $("co_go").disabled = false;
+};
+
+$("co_move").onclick = async () => {
+  const box = $("co_move_out"), p = find($("co_who").value);
+  if (!$("key").value.trim().startsWith("wae_") || !p) { box.textContent = "أدخل التوكن واسمك أولاً"; return; }
+  $("co_move").disabled = true; box.textContent = "جارٍ التحليل…";
+  try {
+    await loadPP();
+    const ids = (await call("company.getCompanies", { userId: p.id, perPage: 20 })).items.map(x => x._id || x);
+    const all = [];
+    for (const companyId of ids) {
+      const c = await call("company.getById", { companyId });
+      for (const w of listOf(await call("employee.getCompanyEmployees", { companyId }))) {
+        const raw = w.productionBonus, n = typeof raw === "number" ? raw : +(raw?.total ?? raw?.value ?? NaN);
+        const bonus = Number.isFinite(n) ? (Math.abs(n) > 3 ? n / 100 : n) : 0;
+        const prod = +w.estimate?.production > 0 ? +w.estimate.production : ((w.base?.production || 0) + (w.trained?.production || 0)) / 4 * (1 + bonus);
+        all.push({ w, c, off: !!w.companyDisabled, day: prod * ((PP[c.itemCode] || 0) - (w.wage || 0)) * 24 });
+      }
+    }
+    const on = all.filter(x => !x.off).sort((a, b) => a.day - b.day);
+    const off = all.filter(x => x.off).sort((a, b) => b.day - a.day);
+    const moves = []; let gain = 0;
+    for (let i = 0; i < Math.min(on.length, off.length) && off[i].day - on[i].day > 1; i++) {
+      const d = off[i].day - on[i].day; gain += d;
+      moves.push([`${off[i].w.name} (${off[i].c.name})`, `${on[i].w.name} (${on[i].c.name})`, "+" + d.toFixed(1)]);
+    }
+    const out = [el("h2", moves.length ? "تبديلات مقترحة" : "ما أكو تبديل يستاهل")];
+    if (moves.length) out.push(grid(["جيب","مكان","فرق/يوم"], moves), el("p", `الفرق التقريبي: ${gain.toFixed(1)} 🪙 باليوم`));
+    out.push(el("p", "تقدير من الإنتاج والأجر. تأثير المميزات والاختصاص بعد النقل غير محسوب."));
+    box.replaceChildren(...out);
+  } catch (e) { box.textContent = why(e); }
+  $("co_move").disabled = false;
+};
+
+const ICON = {
+  countries:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  players:'<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
+  war:'<path d="m4 4 12 12M20 4 8 16M5 15l4 4M19 15l-4 4"/>',
+  eco:'<path d="M3 21V10l6 4v-4l6 4V4h5v17z"/>',
+  cmp:'<path d="M12 4v16M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>',
+  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'
+};
+const GROUPS = {
+  countries:["الدول","#35b8c9",["stats","don"]],
+  players:["اللاعبين","#8f7ae0",["list","fame","player"]],
+  war:["الحربي","#e0625a",["sim","reset"]],
+  eco:["الاقتصاد","#d9a21b",["co"]],
+  cmp:["مقارنة","#3aa86b",["cmp"]],
+  set:["الإعدادات","#8a96aa",["set"]]
+};
+function group(t) {
+  const g = Object.keys(GROUPS).find(k => GROUPS[k][2].includes(t)) || "countries";
+  const ids = GROUPS[g][2];
+  document.querySelectorAll("nav button").forEach(b => { b.hidden = !ids.includes(b.dataset.t); });
+  document.querySelector("nav").hidden = ids.length < 2;
+  $("pick").hidden = g !== "countries";
+  $("share").hidden = g !== "countries";
+  document.querySelectorAll("#dock button").forEach(b => b.setAttribute("aria-current", b.dataset.g === g));
+}
+
+const EN = {
+  "المتبرعين":"Donors","اعرض الترتيب":"Show ranking","انسخ إعلان أفضل 5":"Copy top 5 post",
+  "الدول":"Countries","اللاعبين":"Players","الحربي":"War","الاقتصاد":"Economy","مقارنة":"Compare",
+  "الإعدادات":"Settings","التصنيف":"Builds","البحث":"Search","لوحة الشرف":"Hall of fame",
+  "لاعب":"Player","ريستارت":"Skill reset","محاكي":"Simulator","الشركات":"Companies",
+  "فحص الدول المختارة":"Scan selected","اللغة":"Language","حجم الكتابة":"Text size",
+  "صغير":"Small","عادي":"Normal","كبير":"Large","كبير جداً":"Very large",
+  "داكن / أبيض":"Dark / light","فتح لعبة WarEra":"Open WarEra","كيف أستعمله؟":"How to use",
+  "حربي":"War","اقتصادي":"Economy","ايكو":"Eco","هايبرد":"Hybrid","لوتر":"Looter",
+  "مكبسل":"Pill","ديبف":"Debuff","بدون حبة":"No pill","بلا نقاط":"No points",
+  "ضرر الأسبوع":"Weekly damage","الضرر الكلي":"Total damage","الثروة":"Wealth",
+  "المستوى":"Level","المكافآت":"Bounty","الصناديق المفتوحة":"Cases opened",
+  "الدولة":"Country","المجموع":"Total","الاسم":"Name","حسب المستوى":"By level",
+  "حسب الضرر الكلي":"By total damage","حسب ضرر الأسبوع":"By weekly damage",
+  "حسب الثروة":"By wealth","حسب الوحدة العسكرية":"By military unit","كل الدول":"All countries",
+  "كل الوحدات العسكرية":"All military units","عرض المزيد":"Show more",
+  "أفضل المنتجات للايكو":"Best eco products","شركاتي وعمالي":"My companies",
+  "حلّل شركاتي":"Analyze my companies","نصائح نقل العمال":"Worker transfer tips",
+  "اقترح ورتّب وقارن":"Suggest and compare","مشاركة ملخص النتائج":"Share summary",
+  "ابحث باسم اللاعب أو الوحدة العسكرية":"Search player or military unit",
+  "ابحث عن دولة بالإنجليزي، مثل Iraq":"Search a country, e.g. Iraq",
+  "أو ابحث عن تحالف (يضيف دوله)":"Or search an alliance","اللاعب الأول":"First player",
+  "اللاعب الثاني":"Second player","أقل مستوى":"Min level","أعلى مستوى":"Max level",
+  "توكن wae_ (اختياري)":"wae_ token (optional)","توكن wae_":"wae_ token",
+  "ضع توكنك هنا. يُرسل إلى اللعبة فقط.":"Paste your token here. It is sent only to the game.",
+  "العامل":"Worker","إنتاج/س":"PP/h","أجر/نقطة":"Wage/PP","ربح/يوم":"Profit/day",
+  "القرار":"Verdict","أبقه":"Keep","خاسر: فكّر بطرده":"Losing: consider firing",
+  "اكتب اسمك في اللعبة":"Your in-game name","اسمك في اللعبة":"Your in-game name",
+  "ماكو عمال":"No workers","ربح العمال الإجمالي":"Total worker profit"
+};
+
+function translate() {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode()); ) {
+    if (n.parentNode.closest("script,#lang")) continue;
+    n._ar ??= n.nodeValue;
+    const en = EN[n._ar.trim()];
+    const out = lang === "en" && en ? en : n._ar;
+    if (n.nodeValue !== out) n.nodeValue = out;
+  }
+  document.querySelectorAll("[placeholder]").forEach(e => {
+    e._ar ??= e.placeholder;
+    e.placeholder = lang === "en" && EN[e._ar] ? EN[e._ar] : e._ar;
+  });
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+}
+
+async function findPlayer() {
+  const q = $("q").value.trim(), box = $("found");
+  box.replaceChildren();
+  if (!q) { box.textContent = "اكتب اسم اللاعب أولاً"; return; }
+  const local = players.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+  if (local.length) { box.replaceChildren(...local.slice(0, 10).map(p => row(p, TYPE[p.type] || "بلا نقاط"))); return; }
+  box.textContent = "نبحث في اللعبة…"; $("find").disabled = true;
+  try {
+    const ids = ((await call("search.searchAnything", { searchText: q })).userIds || []).slice(0, 5);
+    const found = (await Promise.all(ids.map(userId => call("user.getUserById", { userId })))).map(slim);
+    found.forEach(p => { p.mu = ""; p.country = [...$("country").options].find(o => o.value === p.cid)?.text.replace(" ✓", "") || ""; });
+    if (found.length) box.replaceChildren(...found.map(p => row(p, TYPE[p.type] || "بلا نقاط")));
+    else box.textContent = "لا يوجد لاعب بهذا الاسم";
+  } catch (e) { box.textContent = why(e); }
+  $("find").disabled = false;
+}
+
+function setupUI() {
+  $("find").onclick = findPlayer;
+  $("q").onkeydown = e => { if (e.key === "Enter") findPlayer(); };
+  const pick = el("div"); pick.id = "pick";
+  const status = $("status"), nav = document.querySelector("nav");
+  nav.before(pick, status);
+  for (const e of [...document.querySelector("main").children]) {
+    if (e === pick) break;
+    if (e.matches("h1")) continue;
+    if (["key", "theme"].includes(e.id) || e.matches("details,a")) $("set").append(e);
+    else pick.append(e);
+  }
+
+  $("co_key").oninput = () => { $("key").value = $("co_key").value; };
+  $("key").addEventListener("input", () => { $("co_key").value = $("key").value; });
+
+  const dock = document.createElement("div"); dock.id = "dock";
+  const frame = document.createElement("iframe");
+  frame.id = "advisor_frame"; frame.title = "المستشار"; frame.hidden = true;
+  frame.onload = () => {
+    const d = frame.contentDocument;
+    const back = d?.querySelector('a[href="./"]'); if (back) back.remove();
+    const k = d?.getElementById("key"); if (k && !k.value) k.value = $("key").value;
+  };
+  document.body.append(frame);
+
+  for (const [g, [name, color, ids]] of Object.entries(GROUPS)) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.g = g; b.style.setProperty("--c", color);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.innerHTML = ICON[g];
+    b.append(svg, el("span", name));
+    b.onclick = () => { frame.hidden = true; tab(ids[0]); scrollTo(0, 0); };
+    dock.append(b);
+  }
+  const adv = document.createElement("button"); adv.type = "button"; adv.style.setProperty("--c", "#e3b84c");
+  const advSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  advSvg.setAttribute("viewBox", "0 0 24 24");
+  advSvg.innerHTML = '<path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/>';
+  adv.append(advSvg, el("span", "المستشار"));
+  adv.onclick = () => {
+    if (!frame.src) frame.src = "advisor.html";
+    frame.hidden = false;
+    dock.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", x === adv));
+  };
+  dock.append(adv);
+  document.body.append(dock);
+
+  $("lang").value = lang;
+  $("lang").onchange = () => { lang = $("lang").value; save("lang", lang); translate(); };
+  const size = v => { document.body.style.fontSize = v + "px"; $("size").value = v; };
+  size(load("size") || "15");
+  $("size").onchange = () => { size($("size").value); save("size", $("size").value); };
+  tab("stats");
+  translate();
+}
+
+function tab(t) {
+  document.querySelectorAll("section").forEach(s => { s.hidden = s.id !== t; });
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  if ($("dock")) group(t);
+  if (t === "don" && DATA?.don) donors();
+}
+document.querySelectorAll("nav button").forEach(b => { b.onclick = () => tab(b.dataset.t); });
+$("ft").onchange = $("fb").onchange = $("seen").onchange = $("sort").onchange = $("q").oninput = $("min").oninput = $("max").oninput = $("cf").onchange = $("mf").onchange = () => { more = 200; render(); };
+
+$("share").onclick = async () => {
+  if (!players.length) { $("status").textContent = "افحص دولة أولاً"; return; }
+  const lines = [...new Set(players.map(p => p.country))].map(c => {
+    const m = players.filter(p => p.country === c);
+    return `${c} (${m.length} لاعب): ` + Object.entries(TYPE).map(([k, n]) => `${n} ${m.filter(p => p.type === k).length}`).join("، ");
+  });
+  const text = lines.join("\n") + (location.protocol.startsWith("http") ? "\n" + location.href : "");
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); $("status").textContent = "نُسخ الملخص."; }
+  } catch {}
+};
+
+const theme = t => { document.documentElement.dataset.theme = t; save("theme", t); };
+theme(load("theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"));
+$("theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+function picker(id, hint) {
+  const sel = $(id), input = el("input"), hits = el("div", null, "hits"), chips = el("div", null, "chips");
+  input.type = "search"; input.placeholder = hint; sel.before(input, hits, chips);
+  const draw = () => {
+    const q = input.value.trim().toLowerCase(), all = [...sel.options].filter(o => o.value);
+    const button = (o, text, on) => { const b = el("button", text); b.type = "button"; b.onclick = () => { o.selected = on; input.value = ""; draw(); }; return b; };
+    hits.replaceChildren(...(q ? all.filter(o => !o.selected && o.text.toLowerCase().replace(/\./g, "").includes(q.replace(/\./g, ""))).slice(0, 6).map(o => button(o, o.text, true)) : []));
+    chips.replaceChildren(...all.filter(o => o.selected).map(o => button(o, o.text + " ✕", false)));
+  };
+  input.oninput = draw;
+  new MutationObserver(draw).observe(sel, { childList: true });
+}
+
+const weekOf = x => {
+  const d = new Date(new Date(x).getTime() + 108e5);
+  d.setUTCHours(0, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 1) % 7);
+  return d.getTime() - 108e5;
+};
+async function post(n, input) {
+  const h = apiHeaders({ "Content-Type": "application/json" });
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(API + n, { method: "POST", headers: h, body: JSON.stringify(input) });
+    if (r.status === 429) { $("d_msg").textContent = "حد الطلبات، ننتظر شوية…"; await sleep(15000); continue; }
+    if (r.status === 401) throw new Error(h["X-API-Key"] ? "التوكن غير صحيح" : "تحتاج توكن، ضعه في الإعدادات");
+    if (!r.ok) throw new Error("خطأ من اللعبة " + r.status);
+    return (await r.json()).result.data;
+  }
+  throw new Error("حد الطلبات مستمر، حاول بعد دقيقة");
+}
+function fillWeeks(now) {
+  const sel = $("d_week"), old = sel.value, fmt = x => x.getDate() + "/" + (x.getMonth() + 1) + "/" + x.getFullYear();
+  sel.replaceChildren(
+    ...[...new Set([now, ...Object.keys(weeks).map(Number)])].sort((a, b) => b - a)
+      .map(w => new Option((w === now ? "هذا الأسبوع: " : "أسبوع ") + fmt(new Date(w)) + " إلى " + fmt(new Date(w + 6 * DAY)), w)),
+    new Option("كل الأسابيع (المجموع الكلي)", "all")
+  );
+  if (old) sel.value = old;
+  sel.hidden = false;
+}
+
+async function donors() {
+  const msg = $("d_msg"), now = weekOf(Date.now());
+  if (DATA?.don) {
+    weeks = DATA.don.weeks;
+    Object.assign(namesCache, DATA.don.names);
+    fillWeeks(now);
+    await ranking();
+    msg.textContent += `، آخر تحديث: ${new Date(DATA.don.t).toLocaleString("ar-IQ")}` + (DATA.don.partial ? " (السجل القديم ناقص)" : "");
+    return;
+  }
+  $("d_go").disabled = true;
+  $("d_copy").hidden = $("d_week").hidden = true;
+  $("d_week").replaceChildren();
+  $("d_list").replaceChildren();
+  dRun++;
+  try {
+    msg.textContent = "نجمع تبرعات الأسبوع الحالي…";
+    const iraq = (await post("country.getAllCountries", {})).find(c => c.name === "Iraq");
+    const saved = load("donWeeks"), from = saved?.until || 0, fresh = {};
+    weeks = { ...saved?.weeks };
+    let cursor, pages = 0, older = false, shown = false;
+    do {
+      const d = await post("transaction.getPaginatedTransactions", { countryId: iraq._id, transactionType: "donation", limit: 100, ...(cursor && { cursor }) });
+      for (const t of d.items) {
+        const w = weekOf(t.createdAt);
+        if (w < now) older = true;
+        if (w < from || t.sellerCountryId !== iraq._id || !t.buyerId) continue;
+        const u = (fresh[w] ??= {})[t.buyerId] ??= [0, 0, 0];
+        u[0] += t.money || 0;
+        u[1]++;
+        u[2] |= 1 << new Date(t.createdAt).getDay();
+      }
+      cursor = d.nextCursor;
+      pages++;
+      if (d.items.some(t => weekOf(t.createdAt) < from)) cursor = null;
+      if (!shown && (older || !cursor)) {
+        shown = true;
+        weeks[now] = fresh[now] || {};
+        fillWeeks(now);
+        await ranking();
+      }
+      if (cursor) msg.textContent = (shown ? "نحفظ الأسابيع القديمة (مرة وحدة فقط)… صفحة " : "نجمع التبرعات… صفحة ") + pages;
+    } while (cursor && pages < 2000);
+    Object.assign(weeks, fresh);
+    if (!cursor) save("donWeeks", { until: now, weeks });
+    fillWeeks(now);
+    await ranking();
+    if (cursor) msg.textContent += " (السجل القديم ناقص)";
+  } catch (e) { msg.textContent = why(e); }
+  $("d_go").disabled = false;
+}
+
+async function fetchNames(ids) {
+  const known = new Map(players.map(p => [p.id, p]));
+  for (const id of ids) {
+    const p = known.get(id);
+    if (p) namesCache[id] = { username: p.name, level: p.level, avatarUrl: p.img };
+  }
+  const need = ids.filter(id => !namesCache[id]);
+  for (let i = 0; i < need.length; i += 50) {
+    try {
+      const part = need.slice(i, i + 50);
+      const input = Object.fromEntries(part.map((userId, n) => [n, { userId }]));
+      const res = await request(part.map(() => "user.getUserLite").join(",") + "?batch=1&input=" + encodeURIComponent(JSON.stringify(input)));
+      res.forEach((x, n) => {
+        const p = x.result?.data;
+        if (p) namesCache[part[n]] = { username: p.username, level: p.leveling?.level, avatarUrl: p.avatarUrl };
+      });
+    } catch { break; }
+  }
+  save("donNames", namesCache);
+}
+
+async function ranking() {
+  const me = ++dRun, msg = $("d_msg"), list = $("d_list"), w = $("d_week").value, sum = {};
+  list.replaceChildren();
+  $("d_copy").hidden = true;
+  for (const [k, people] of Object.entries(weeks)) {
+    if (w !== "all" && k !== w) continue;
+    for (const [id, [money, n, mask]] of Object.entries(people)) {
+      const u = sum[id] ??= { id, total: 0, n: 0, days: 0 };
+      u.total += money;
+      u.n += n;
+      u.days += mask.toString(2).split("1").length - 1;
+    }
+  }
+  const all = Object.values(sum).sort((a, b) => b.total - a.total), fix = x => +x.toFixed(2);
+  msg.textContent = "نجيب الأسماء…";
+  await fetchNames(all.map(u => u.id));
+  if (me !== dRun) return;
+  list.replaceChildren(...all.map((u, i) => {
+    const p = namesCache[u.id] || {};
+    u.name = p.username || u.id;
+    const r = el("div", null, "row"), who = el("div", null, "who"), pic = face({ img: p.avatarUrl });
+    who.append(gameLink(u, u.name), el("small", `لفل ${p.level ?? "؟"}، تبرع بـ${u.days} أيام، ${u.n} مرة`));
+    r.append(el("b", i + 1), pic, who, el("b", fix(u.total) + " 🪙"));
+    return r;
+  }));
+  top5 = "🇮🇶 أفضل 5 متبرعين للعراق\n" + $("d_week").selectedOptions[0].text + "\n" + all.slice(0, 5).map((u, i) => `${i + 1}. ${u.name} : ${fix(u.total)} 🪙`).join("\n") + "\nشكراً لكل من دعم العراق!";
+  msg.textContent = all.length ? `${all.length} متبرع، المجموع ${fix(all.reduce((t, u) => t + u.total, 0))} 🪙` : "ماكو تبرعات بهذي الفترة.";
+  $("d_copy").hidden = !all.length;
+}
+
+$("d_week").onchange = ranking;
+$("d_go").onclick = donors;
+$("d_copy").onclick = () => navigator.clipboard.writeText(top5).then(() => $("d_msg").textContent = "انتسخ الإعلان", () => $("d_msg").textContent = top5);
+picker("country", "ابحث عن دولة بالإنجليزي، مثل Iraq");
+picker("ally", "أو ابحث عن تحالف (يضيف دوله)");
+setupUI();
+countries();
+</script>
+<script>
+(() => {
+  if (!load("lang")) { lang = "ar"; $("lang").value = "ar"; }
+  const more = { userPremiumMonths:["أشهر البريميوم","Premium months"], userPremiumGifts:["هدايا البريميوم","Premium gifts"], userGemsPurchased:["الجواهر","Gems"], userMercenaryEarnings:["أرباح المرتزقة","Mercenary earnings"], userSkinsOwned:["السكنات","Skins"], userMilestoneTiers:["الإنجازات","Milestones"], userMissionsClaimed:["المهام","Missions"], userWelcomeGifts:["هدايا الترحيب","Welcome gifts"] };
+  for (const [k, [ar, en]] of Object.entries(more)) { RANK[k] = ar; EN[ar] = en; }
+  Object.assign(EN, { "المستشار":"Advisor", "العمليات":"War room", "تم.":"Done.", "النوع":"Type" });
+  new MutationObserver(translate).observe(document.body, { childList:true, subtree:true });
+
+  for (const id of ["c_a", "c_b", "co_who"]) {
+    const input = $(id), box = el("div", null, "hits");
+    input.removeAttribute("list"); input.after(box);
+    input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      const hits = q ? players.filter(p => p.name.toLowerCase().includes(q) && p.name.toLowerCase() !== q)
+        .sort((a, b) => b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q) || b.level - a.level).slice(0, 6) : [];
+      box.replaceChildren(...hits.map(p => {
+        const b = el("button", `${p.name} (${p.level})`); b.type = "button";
+        b.onclick = () => { input.value = p.name; box.replaceChildren(); compareTwo(); };
+        return b;
+      }));
+    });
+  }
+
+  new MutationObserver(() => {
+    for (const td of $("pp_out").querySelectorAll("tr td:first-child")) {
+      if (td.dataset.img) continue;
+      td.dataset.img = 1;
+      const i = el("img"); i.alt = ""; i.style.cssText = "width:28px;height:28px;vertical-align:middle;margin-inline-end:6px;background:none";
+      i.onerror = () => i.remove();
+      i.src = "https://app.warera.io/images/items/" + td.textContent + ".png";
+      td.prepend(i);
+    }
+  }).observe($("pp_out"), { childList:true, subtree:true });
+
+  const dock = $("dock"), frame = $("advisor_frame");
+  if (dock && frame) {
+    const adv = dock.lastElementChild, war = adv.cloneNode(true);
+    war.querySelector("span").textContent = "العمليات";
+    war.querySelector("svg").innerHTML = ICON.war;
+    war.style.setProperty("--c", "#ee6c60");
+    const open = (btn, page) => () => {
+      if (frame.getAttribute("src") !== page) frame.src = page;
+      frame.hidden = false;
+      dock.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", x === btn));
+    };
+    adv.onclick = open(adv, "advisor.html");
+    war.onclick = open(war, "war.html");
+    dock.append(war);
+  }
+  translate();
+})();
+</script>
+<script>
+document.head.append(el("style",`
+:root[data-theme=dark]{--bg:#0d1218;--card:#161e28;--line:#2b3644}
+body{font-family:Tajawal,system-ui,sans-serif}
+.grid div,.row,.vr{border-radius:16px}.row{border:1px solid var(--line)}
+.vs{background:linear-gradient(90deg,#35b8c933,var(--card),#ee6c6033);border-radius:18px;padding:16px 6px}
+.vs>div{flex:1;min-width:0}.vs img{width:84px;height:84px}.vs h2{overflow-wrap:anywhere}
+.vr{padding:10px 14px}.vr div:first-child b{font-size:1.15rem}.vr div:last-child{gap:3px;margin-top:6px}.vr i{height:10px}
+`));
+</script>
+</body>
+</html>
