@@ -969,8 +969,7 @@ async function post(n, input) {
   throw new Error("حد الطلبات مستمر، حاول بعد دقيقة");
 }
 function fillWeeks(now) {
-  const sel = $("d_week"), old = sel.value, fmt = x => x.getDate() + "/" + (x.getMonth() + 1) + "/" + x.getFullYear();
-  sel.replaceChildren(
+  const sel = $("d_week"), old = sel.value, fmt = x => x.getDate() + "/" + (x.getMonth() + 1) +  sel.replaceChildren(
     ...[...new Set([now, ...Object.keys(weeks).map(Number)])].sort((a, b) => b - a)
       .map(w => new Option((w === now ? "هذا الأسبوع: " : "أسبوع ") + fmt(new Date(w)) + " إلى " + fmt(new Date(w + 6 * DAY)), w)),
     new Option("كل الأسابيع (المجموع الكلي)", "all")
@@ -1090,7 +1089,7 @@ picker("ally", "أو ابحث عن تحالف (يضيف دوله)");
 setupUI();
 countries();
 </script>
-  <script>
+<script>
 (() => {
   if (!load("lang")) { lang = "ar"; $("lang").value = "ar"; }
   const more = { userPremiumMonths:["أشهر البريميوم","Premium months"], userPremiumGifts:["هدايا البريميوم","Premium gifts"], userGemsPurchased:["الجواهر","Gems"], userMercenaryEarnings:["أرباح المرتزقة","Mercenary earnings"], userSkinsOwned:["السكنات","Skins"], userMilestoneTiers:["الإنجازات","Milestones"], userMissionsClaimed:["المهام","Missions"], userWelcomeGifts:["هدايا الترحيب","Welcome gifts"] };
@@ -1141,6 +1140,16 @@ countries();
   }
   translate();
 })();
-                 </script>
+</script>
+<script>
+document.head.append(el("style",`
+:root[data-theme=dark]{--bg:#0d1218;--card:#161e28;--line:#2b3644}
+body{font-family:Tajawal,system-ui,sans-serif}
+.grid div,.row,.vr{border-radius:16px}.row{border:1px solid var(--line)}
+.vs{background:linear-gradient(90deg,#35b8c933,var(--card),#ee6c6033);border-radius:18px;padding:16px 6px}
+.vs>div{flex:1;min-width:0}.vs img{width:84px;height:84px}.vs h2{overflow-wrap:anywhere}
+.vr{padding:10px 14px}.vr div:first-child b{font-size:1.15rem}.vr div:last-child{gap:3px;margin-top:6px}.vr i{height:10px}
+`));
+</script>
 </body>
 </html>
