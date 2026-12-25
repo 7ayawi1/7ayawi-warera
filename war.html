@@ -5,6 +5,7 @@ button{background:linear-gradient(#1d1d1d,#101010);border-color:#4a3b14}button:a
 .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g label{font-size:12px}.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;text-align:center}.big div{background:#121212;border-radius:10px;padding:8px}.big b{display:block;font-size:1.25rem}
 .gv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gv a{width:92px;text-align:center;background:#121212;border:2px solid #e3b84c;border-radius:12px;padding:8px 4px;text-decoration:none;font-size:12px;overflow-wrap:anywhere}.gv img{width:54px;height:54px;border-radius:50%;display:block;margin:auto}</style></head><body>
 <a href="advisor.html">← المستشار</a>
+<h2>📣 أوامر المعارك</h2><button id="ord">اعرض الأوامر</button><div id="orders"></div>
 <label>بونص المعركة المتوقع %<input id="bonus" type="number" value="40"></label>
 <h2>🎯 حاسبة الدمج والخسارة</h2><input id="who" list="ns" placeholder="اسم اللاعب (من الدول المحفوظة)"><datalist id="ns"></datalist><div class="g"><label>هجوم السلاح<input id="wa" type="number" value="124"></label><label>سعرها<input id="wap" type="number" value="54.3"></label><label class="c"><span><input id="waon" type="checkbox" checked>لابسها</span></label><label>ضرر الخوذة<input id="he" type="number" value="102"></label><label>سعرها<input id="hep" type="number" value="125"></label><label class="c"><span><input id="heon" type="checkbox" checked>لابسها</span></label><label>درع الصدر<input id="ch" type="number" value="24"></label><label>سعرها<input id="chp" type="number" value="52.8"></label><label class="c"><span><input id="chon" type="checkbox" checked>لابسها</span></label><label>درع البنطلون<input id="pa" type="number" value="24"></label><label>سعرها<input id="pap" type="number" value="46.7"></label><label class="c"><span><input id="paon" type="checkbox" checked>لابسها</span></label><label>مراوغة الحذاء<input id="bo" type="number" value="38"></label><label>سعرها<input id="bop" type="number" value="199"></label><label class="c"><span><input id="boon" type="checkbox" checked>لابسها</span></label><label>دقة القفاز<input id="gl" type="number" value="38"></label><label>سعرها<input id="glp" type="number" value="174"></label><label class="c"><span><input id="glon" type="checkbox" checked>لابسها</span></label><label>كرت السلاح<input id="wc" type="number" value="16"></label><label>بونص المعركة %<input id="bb" type="number" value="70"></label><label>الرتبة %<input id="rk" type="number" value="60.5"></label><label>عائد/100 ضربة<input id="rv" type="number" value="220"></label></div><input id="firm" type="number" placeholder="ربح شركاتك باليوم 🪙 (من قسم الشركات)"><button id="calc">احسب وأوجد أقل خسارة</button><div id="cr"></div>
 <h2>قوة التحالف</h2><select id="by"><option value="country">حسب الدولة</option><option value="mu">حسب الوحدة العسكرية</option></select><div id="power">جارٍ التحميل…</div>
@@ -107,6 +108,29 @@ run("gov","govt",async()=>{
     for(const [k,id] of list){if(seen.has(k+id))continue;seen.add(k+id);const u=await call("user.getUserLite",{userId:id}).catch(()=>null),card=el("a"),img=el("img");img.alt="";if(u?.avatarUrl)img.src=u.avatarUrl;
       card.href="https://app.warera.io/user/"+id;card.target="_blank";card.append(img,el("div",u?.username||"؟"),el("small",NAMES[at(k)]));box.append(card)}
     out.push(el("h2",title),list.length?box:el("small","ماكو بيانات. حقول اللعبة: "+Object.keys(g).join(", ")))}
+  return out});
+const RANK={high:0,medium:1,low:2},PRI={high:"🔴 عالية",medium:"🟡 متوسطة",low:"🟢 واطية"};
+run("ord","orders",async()=>{
+  if(!D)throw new Error("البيانات بعدها تتحمل، حاول مرة ثانية");
+  const d=await call("battle.getBattles",{isActive:true,limit:100}),regions=await call("region.getRegionsObject").catch(()=>({}));
+  const asks=(d.items||d).flatMap(b=>["attacker","defender"].map(side=>({b,side})));
+  const mus=new Map(all.filter(p=>p.country==="Iraq"&&p.muId).map(p=>[p.muId,p.mu||"وحدة عراقية"]));
+  const friends=new Set(D.countries.filter(c=>c._id===iraq._id||(iraq.alliance&&c.alliance===iraq.alliance)).map(c=>c._id));
+  const found=[];let failed=0;
+  for(let i=0;i<asks.length;i+=25){const part=asks.slice(i,i+25),inp=Object.fromEntries(part.map((x,n)=>[n,{battleId:x.b._id,side:x.side}]));
+    const res=await req(part.map(()=>"battleOrder.getByBattle").join(",")+"?batch=1&input="+encodeURIComponent(JSON.stringify(inp)));
+    part.forEach((x,n)=>{const list=res[n]?.result?.data;if(!Array.isArray(list)){failed++;return}
+      for(const o of list)if(o.isActive!==false&&(mus.has(o.mu)||friends.has(o.country)))found.push({...x,o})})}
+  if(asks.length&&failed===asks.length)throw new Error("ما گدرنا نقرأ الأوامر، جرّب تحط التوكن بالصفحة الرئيسية");
+  const mine=o=>o.country===iraq._id||mus.has(o.mu)?0:1;
+  found.sort((x,y)=>mine(x.o)-mine(y.o)||(RANK[x.o.priority]??3)-(RANK[y.o.priority]??3));
+  const out=found.map(({b,side,o})=>{const card=el("div");card.className="card";
+    const a=el("a",regions[b.defender?.region]?.name||"افتح المعركة");a.href="https://app.warera.io/battle/"+b._id;a.target="_blank";
+    const who=mus.get(o.mu)||cname(o.country)||"؟";
+    card.append(el("b",`${PRI[o.priority]||""} — اضرب مع ${side==="attacker"?"المهاجم":"المدافع"} (${cname(b[side]?.country)||"ثوار"})`),el("br"),a,el("br"),el("small","الأمر من: "+who));
+    if(o.text)card.append(el("p",o.text));return card});
+  if(!out.length)out.push(el("p","ماكو أوامر فعالة للعراق أو حلفائه هسه."));
+  if(failed)out.push(el("small",`تنبيه: ${failed} طلب ما انقرأ، القائمة ممكن ناقصة.`));
   return out});
 (async()=>{try{
   D=await(await fetch("data.json",{cache:"no-store"})).json();iraq=D.countries.find(c=>c.name==="Iraq");all=Object.values(D.players).flat();
